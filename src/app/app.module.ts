@@ -18,7 +18,7 @@ import { LoginAdminComponent } from './components/login-admin/login-admin.compon
 import { RegisterAdminComponent } from './components/register-admin/register-admin.component';
 import { ProfessionalDashboardComponent } from './components/professional-dashboard/professional-dashboard.component';
 import { SafePipe } from './safe.pipe';
-import { NavBarComponent } from './nav-bar/nav-bar.component';
+import { NavBarComponent } from './components/nav-bar/nav-bar.component';
 
 @NgModule({
   declarations: [

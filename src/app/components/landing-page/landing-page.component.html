@@ -1,1 +1,83 @@
-<p>landing-page works!</p>
+
+<div class="min-h-screen bg-gray-50" (keypress)="onKeyPress($event)">
+  <!-- Voice Assistant Floating Button -->
+  <button
+    (click)="toggleVoiceAssistant()"
+    [class.bg-green-500]="isVoiceAssistantActive"
+    [class.bg-blue-600]="!isVoiceAssistantActive"
+    class="fixed z-50 flex items-center justify-center w-16 h-16 text-white transition-all transform rounded-full shadow-2xl bottom-6 right-6 hover:scale-110 focus:outline-none focus:ring-4 focus:ring-blue-300"
+    aria-label="Toggle voice assistant"
+    title="Press V or click to toggle voice assistant">
+    <svg *ngIf="!isVoiceAssistantActive" class="w-8 h-8" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+      <path fill-rule="evenodd" d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4zm4 10.93A7.001 7.001 0 0017 8a1 1 0 10-2 0A5 5 0 015 8a1 1 0 00-2 0 7.001 7.001 0 006 6.93V17H6a1 1 0 100 2h8a1 1 0 100-2h-3v-2.07z" clip-rule="evenodd"/>
+    </svg>
+    <svg *ngIf="isVoiceAssistantActive" class="w-8 h-8 animate-pulse" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+      <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+    </svg>
+  </button>
+   <!-- Voice Assistant Status -->
+  <div *ngIf="isVoiceAssistantActive"
+       class="fixed z-40 px-6 py-3 text-white bg-green-600 shadow-lg bottom-24 right-6 rounded-xl"
+       role="status"
+       aria-live="polite">
+    <div class="flex items-center space-x-3">
+      <svg class="w-5 h-5 animate-pulse" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+        <path fill-rule="evenodd" d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4zm4 10.93A7.001 7.001 0 0017 8a1 1 0 10-2 0A5 5 0 015 8a1 1 0 00-2 0 7.001 7.001 0 006 6.93V17H6a1 1 0 100 2h8a1 1 0 100-2h-3v-2.07z" clip-rule="evenodd"/>
+      </svg>
+      <span class="font-semibold">Listening...</span>
+    </div>
+  </div>
+  
+  <!-- Hero Section with Enhanced Branding -->
+  <section class="relative flex items-center justify-center min-h-screen px-4 py-20" aria-labelledby="hero-heading">
+    <!-- Background Image with overlay -->
+    <div class="absolute inset-0 z-0" role="img" aria-label="Jamaican beach background">
+      <div class="absolute inset-0 bg-gradient-to-r from-teal-900/80 to-blue-900/70"></div>
+      <img src="https://images.unsplash.com/photo-1544551763-46a013bb70d5?q=80&w=2070"
+           alt=""
+           class="object-cover w-full h-full"
+           onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+      <div class="hidden w-full h-full bg-gradient-to-br from-teal-400 via-blue-500 to-purple-600"></div>
+    </div>
+
+     <!-- Content -->
+    <div class="relative z-10 w-full max-w-6xl text-center">
+      <!-- Enhanced Logo Section -->
+      <div class="flex items-center justify-center mb-8 animate-fade-in">
+        <div class="flex flex-col items-center p-8 shadow-2xl bg-white/95 backdrop-blur-lg rounded-3xl">
+          <!--Logo Design -->
+          <div class="flex items-center justify-center mb-4">
+            <div class="relative">
+              <!-- Heart with Sound Wave -->
+              <svg class="w-24 h-24 md:w-32 md:h-32" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <!-- Heart Shape -->
+                <path d="M50 85C50 85 15 65 15 40C15 30 20 20 30 20C37 20 43 25 50 32C57 25 63 20 70 20C80 20 85 30 85 40C85 65 50 85 50 85Z"
+                      fill="url(#heartGradient)" stroke="#14b8a6" stroke-width="2"/>
+                <!-- Sound Waves -->
+                <path d="M35 45 Q35 40 40 40 Q45 40 45 45 Q45 50 40 50 Q35 50 35 45"
+                      fill="white" opacity="0.8"/>
+                <path d="M50 35 L50 55" stroke="white" stroke-width="3" stroke-linecap="round" opacity="0.9"/>
+                <path d="M57 40 L57 50" stroke="white" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+                <path d="M64 42 L64 48" stroke="white" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+
+                <defs>
+                  <linearGradient id="heartGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" style="stop-color:#14b8a6;stop-opacity:1" />
+                    <stop offset="100%" style="stop-color:#06b6d4;stop-opacity:1" />
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+          </div>
+
+         <!--brand name-->
+         <h1 class="mb-3 text-5x1 font-black tracking-tight text-transparent md:text-7x1 bg-clip-text bg-gradient-to-rf from-teal-600 via-cyan-600 to-blue-600 drop-shadow-lg">
+          Silent Signals
+         </h1>
+         <div class="flex-items-center space-x-2 text-x1 font-bold text-gray-700 md:text-2xl">
+          <svg class="w-6 h-6 text-yellow-500"fill="currentcolor" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M9.049 2.927c.3-."
+
+          </svg>
+
+         </div>
