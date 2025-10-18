@@ -1,3 +1,440 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* ==================== IMPROVED VISIBILITY & CALM AESTHETIC ==================== */
+
+@layer base {
+  /* Enhanced base styles for better readability */
+  html {
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply text-gray-900 bg-gradient-to-br from-blue-50 via-teal-50 to-green-50;
+    min-height: 100vh;
+  }
+
+  /* Improved text visibility - darker, more readable colors */
+  h1, h2, h3, h4, h5, h6 {
+    @apply text-gray-900;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+
+  p {
+    @apply text-gray-800;
+  }
+
+  /* Enhanced input visibility with better contrast */
+  input,
+  textarea,
+  select {
+    @apply text-gray-900 bg-white;
+    color: #111827 !important;
+    border: 2px solid #d1d5db;
+    font-size: 16px;
+    font-weight: 500;
+  }
+
+  input:focus,
+  textarea:focus,
+  select:focus {
+    @apply bg-white border-teal-500;
+    box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.1);
+  }
+
+  /* Better placeholder visibility */
+  input::placeholder,
+  textarea::placeholder {
+    @apply text-gray-600;
+    opacity: 0.7;
+    font-weight: 400;
+  }
+
+  /* Enhanced autofill styles */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  input:-webkit-autofill:active {
+    -webkit-text-fill-color: #111827 !important;
+    -webkit-box-shadow: 0 0 0 30px white inset !important;
+    box-shadow: 0 0 0 30px white inset !important;
+  }
+
+  /* Improved button visibility */
+  button {
+    font-weight: 600;
+    letter-spacing: 0.025em;
+  }
+
+  /* Enhanced link visibility */
+  a {
+    font-weight: 600;
+    text-decoration-skip-ink: auto;
+  }
+}
+
+/* ==================== SCREEN READER ONLY ==================== */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+.sr-only:focus,
+.sr-only:active {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip: auto;
+  white-space: normal;
+}
+
+/* ==================== ENHANCED FOCUS STYLES ==================== */
+:focus-visible {
+  outline: 3px solid #14b8a6;
+  outline-offset: 3px;
+  transition: outline-offset 0.2s ease;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid #14b8a6;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px rgba(20, 184, 166, 0.15);
+}
+
+/* ==================== CALM COLOR PALETTE ==================== */
+:root {
+  --calm-teal: #14b8a6;
+  --calm-blue: #0ea5e9;
+  --calm-green: #10b981;
+  --calm-purple: #8b5cf6;
+  --calm-pink: #ec4899;
+  --text-primary: #111827;
+  --text-secondary: #374151;
+  --text-tertiary: #6b7280;
+  --bg-primary: #ffffff;
+  --bg-secondary: #f9fafb;
+  --shadow-calm: 0 4px 6px -1px rgba(20, 184, 166, 0.1), 0 2px 4px -1px rgba(20, 184, 166, 0.06);
+}
+
+/* ==================== UPLIFTING ANIMATIONS ==================== */
+@keyframes float-gentle {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-15px);
+  }
+}
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(-30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes breathe-calm {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.05);
+    opacity: 0.9;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -1000px 0;
+  }
+  100% {
+    background-position: 1000px 0;
+  }
+}
+
+.animate-float-gentle {
+  animation: float-gentle 4s ease-in-out infinite;
+}
+
+.animate-fade-in-up {
+  animation: fade-in-up 0.8s ease-out;
+}
+
+.animate-slide-in-right {
+  animation: slide-in-right 0.6s ease-out;
+}
+
+.animate-breathe {
+  animation: breathe-calm 4s ease-in-out infinite;
+}
+
+/* ==================== IMPROVED CARD STYLES ==================== */
+.card-calm {
+  @apply bg-white shadow-lg rounded-2xl;
+  box-shadow: 0 4px 6px -1px rgba(20, 184, 166, 0.1),
+              0 2px 4px -1px rgba(20, 184, 166, 0.06);
+  transition: all 0.3s ease;
+}
+
+.card-calm:hover {
+  box-shadow: 0 20px 25px -5px rgba(20, 184, 166, 0.15),
+              0 10px 10px -5px rgba(20, 184, 166, 0.1);
+  transform: translateY(-4px);
+}
+
+/* ==================== GRADIENT OVERLAYS FOR BETTER TEXT VISIBILITY ==================== */
+.gradient-overlay-dark {
+  background: linear-gradient(
+    to bottom,
+    rgba(17, 24, 39, 0.7),
+    rgba(17, 24, 39, 0.5)
+  );
+}
+
+.gradient-overlay-light {
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.95),
+    rgba(255, 255, 255, 0.85)
+  );
+}
+
+/* ==================== IMPROVED BUTTON STYLES ==================== */
+.btn-primary {
+  @apply px-6 py-3 font-semibold text-white rounded-xl;
+  background: linear-gradient(135deg, #14b8a6 0%, #0ea5e9 100%);
+  box-shadow: 0 4px 12px rgba(20, 184, 166, 0.3);
+  transition: all 0.3s ease;
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(20, 184, 166, 0.4);
+}
+
+.btn-secondary {
+  @apply px-6 py-3 font-semibold rounded-xl;
+  background: white;
+  color: #14b8a6;
+  border: 2px solid #14b8a6;
+  transition: all 0.3s ease;
+}
+
+.btn-secondary:hover {
+  background: #14b8a6;
+  color: white;
+  transform: translateY(-2px);
+}
+
+/* ==================== LOADING STATES ==================== */
+.loading-shimmer {
+  background: linear-gradient(
+    90deg,
+    #f3f4f6 0px,
+    #e5e7eb 40px,
+    #f3f4f6 80px
+  );
+  background-size: 1000px 100%;
+  animation: shimmer 2s infinite;
+}
+
+/* ==================== HIGH CONTRAST MODE ==================== */
+@media (prefers-contrast: high) {
+  * {
+    border-color: currentColor !important;
+  }
+
+  input,
+  textarea,
+  select {
+    border-width: 2px !important;
+  }
+
+  button {
+    border: 2px solid currentColor !important;
+  }
+}
+
+/* ==================== REDUCED MOTION ==================== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-float-gentle,
+  .animate-breathe {
+    animation: none !important;
+  }
+}
+
+/* ==================== IMPROVED SCROLLBAR ==================== */
+::-webkit-scrollbar {
+  width: 12px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #14b8a6, #0ea5e9);
+  border-radius: 10px;
+  border: 2px solid #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #0d9488, #0284c7);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #14b8a6 #f1f5f9;
+}
+
+/* ==================== TEXT SELECTION ==================== */
+::selection {
+  background-color: #14b8a6;
+  color: white;
+}
+
+::-moz-selection {
+  background-color: #14b8a6;
+  color: white;
+}
+
+/* ==================== IMPROVED FORM LABELS ==================== */
+label {
+  @apply text-gray-900;
+  font-weight: 600;
+  font-size: 0.95rem;
+  letter-spacing: 0.01em;
+}
+
+/* ==================== ERROR AND SUCCESS STATES ==================== */
+.input-error {
+  border-color: #ef4444 !important;
+  background-color: #fef2f2 !important;
+}
+
+.input-success {
+  border-color: #10b981 !important;
+  background-color: #f0fdf4 !important;
+}
+
+.error-text {
+  color: #dc2626;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.success-text {
+  color: #059669;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+/* ==================== IMPROVED SHADOWS ==================== */
+.shadow-calm {
+  box-shadow: 0 4px 6px -1px rgba(20, 184, 166, 0.1),
+              0 2px 4px -1px rgba(20, 184, 166, 0.06);
+}
+
+.shadow-calm-lg {
+  box-shadow: 0 10px 15px -3px rgba(20, 184, 166, 0.15),
+              0 4px 6px -2px rgba(20, 184, 166, 0.1);
+}
+
+.shadow-calm-xl {
+  box-shadow: 0 20px 25px -5px rgba(20, 184, 166, 0.2),
+              0 10px 10px -5px rgba(20, 184, 166, 0.1);
+}
+
+/* ==================== UTILITY CLASSES ==================== */
+.text-shadow {
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.text-shadow-lg {
+  text-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+}
+
+.backdrop-blur-soft {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* ==================== PRINT STYLES ==================== */
+@media print {
+  nav,
+  footer,
+  button {
+    display: none !important;
+  }
+
+  body {
+    background: white !important;
+    color: black !important;
+  }
+
+  * {
+    box-shadow: none !important;
+  }
+}
+
+/* ==================== RESPONSIVE TYPOGRAPHY ==================== */
+@media (max-width: 640px) {
+  html {
+    font-size: 15px;
+  }
+}
+
+@media (min-width: 1280px) {
+  html {
+    font-size: 17px;
+  }
+}
+
+/* ==================== IMPROVED SPACING ==================== */
+.section-padding {
+  @apply px-4 py-12 sm:px-6 lg:px-8;
+}
+
+.container-calm {
+  @apply px-4 mx-auto max-w-7xl sm:px-6 lg:px-8;
+}
