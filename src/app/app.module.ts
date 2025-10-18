@@ -1,7 +1,21 @@
+
 import { NgModule } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
+import { ReactiveFormsModule, FormsModule } from '@angular/forms';
+import { HttpClientModule } from '@angular/common/http';
 
+
+// Firebase Imports (compat version)
+import { AngularFireModule } from '@angular/fire/compat';
+import { AngularFireAuthModule } from '@angular/fire/compat/auth';
+import { AngularFirestoreModule } from '@angular/fire/compat/firestore';
+import { AngularFireDatabaseModule } from '@angular/fire/compat/database';
+import { AngularFireStorageModule } from '@angular/fire/compat/storage';
+
+// Routing
 import { AppRoutingModule } from './app-routing.module';
+
+// Components
 import { AppComponent } from './app.component';
 import { LandingPageComponent } from './components/landing-page/landing-page.component';
 import { RegisterUserComponent } from './components/register-user/register-user.component';
@@ -16,13 +30,17 @@ import { ResourcesComponent } from './components/resources/resources.component';
 import { AdminDashboardComponent } from './components/admin-dashboard/admin-dashboard.component';
 import { LoginAdminComponent } from './components/login-admin/login-admin.component';
 import { RegisterAdminComponent } from './components/register-admin/register-admin.component';
+
+// Services & Guards
+import { environment } from '../environments/environment.prod';
 import { ProfessionalDashboardComponent } from './components/professional-dashboard/professional-dashboard.component';
 import { SafePipe } from './safe.pipe';
-import { NavBarComponent } from './components/nav-bar/nav-bar.component';
+
+
 
 @NgModule({
   declarations: [
-    AppComponent,
+  AppComponent,
     LandingPageComponent,
     RegisterUserComponent,
     LoginUserComponent,
@@ -38,13 +56,24 @@ import { NavBarComponent } from './components/nav-bar/nav-bar.component';
     RegisterAdminComponent,
     ProfessionalDashboardComponent,
     SafePipe,
-    NavBarComponent
   ],
   imports: [
     BrowserModule,
-    AppRoutingModule
+    AppRoutingModule,
+    ReactiveFormsModule,
+    FormsModule,
+    HttpClientModule,
+    // Initialize Firebase with environment config
+    AngularFireModule.initializeApp(environment.firebase),
+    AngularFireAuthModule,
+    AngularFirestoreModule,
+    AngularFireDatabaseModule,
+    AngularFireStorageModule
   ],
-  providers: [],
+  providers: [
+
+
+  ],
   bootstrap: [AppComponent]
 })
 export class AppModule { }
