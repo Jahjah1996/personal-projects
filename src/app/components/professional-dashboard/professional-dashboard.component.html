@@ -88,14 +88,14 @@
       <h2 class="mb-6 text-2xl font-bold text-gray-800">Active Chat Sessions</h2>
       <div *ngIf="activeSessions.length > 0" class="space-y-4">
         <div *ngFor="let session of activeSessions"
-             class="flex items-center justify-between p-4 transition-colors rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100"
-             (click)="openChatSession(session.userId)">
+             (click)="openChatSession(session)"
+             class="flex items-center justify-between p-4 transition-colors rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100">
           <div class="flex items-center space-x-4">
             <div class="flex items-center justify-center w-12 h-12 rounded-full bg-gradient-to-br from-purple-400 to-blue-400">
               <span class="text-lg font-bold text-white">{{ session.clientNumber }}</span>
             </div>
             <div>
-              <p class="font-semibold text-gray-800">Client #{{ session.clientNumber }}</p>
+              <p class="font-semibold text-gray-800">{{ session.userName }}</p>
               <p class="text-sm text-gray-600">Last message: {{ session.lastMessage | date:'short' }}</p>
             </div>
           </div>
@@ -140,6 +140,83 @@
           </div>
         </div>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- Chat Modal -->
+<div *ngIf="showChatModal"
+     class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-50"
+     (click)="closeChatModal()">
+  <div class="flex flex-col w-full max-w-2xl h-[600px] bg-white shadow-2xl rounded-2xl"
+       (click)="$event.stopPropagation()">
+
+    <!-- Chat Header -->
+    <div class="p-4 text-white bg-gradient-to-r from-purple-500 to-blue-500 rounded-t-2xl">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xl font-bold">{{ selectedChatSession?.userName }}</h2>
+        <button (click)="closeChatModal()"
+                class="p-2 text-white transition rounded-lg hover:bg-white/20">
+          <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Messages Container -->
+    <div #messagesContainer class="flex-1 px-6 py-4 space-y-4 overflow-y-auto bg-gray-50">
+      <div *ngFor="let message of chatMessages"
+           [class.justify-end]="isCurrentUserMessage(message)"
+           class="flex">
+        <div [class.bg-purple-600]="isCurrentUserMessage(message)"
+             [class.text-white]="isCurrentUserMessage(message)"
+             [class.bg-white]="!isCurrentUserMessage(message)"
+             [class.text-gray-800]="!isCurrentUserMessage(message)"
+             [class.border]="!isCurrentUserMessage(message)"
+             [class.border-gray-200]="!isCurrentUserMessage(message)"
+             class="max-w-xs px-4 py-3 shadow-md rounded-2xl">
+          <p class="break-words">{{ message.text }}</p>
+          <div class="flex items-center justify-between mt-1 text-xs"
+               [class.text-purple-200]="isCurrentUserMessage(message)"
+               [class.text-gray-500]="!isCurrentUserMessage(message)">
+            <span>{{ getTimeAgo(message.timestamp) }}</span>
+            <span *ngIf="isCurrentUserMessage(message)" class="ml-2">✓</span>
+          </div>
+        </div>
+      </div>
+
+      <div *ngIf="chatMessages.length === 0" class="py-12 text-center">
+        <svg class="w-16 h-16 mx-auto mb-4 text-gray-300" fill="currentColor" viewBox="0 0 20 20">
+          <path fill-rule="evenodd" d="M18 10c0 3.866-3.582 7-8 7a8.841 8.841 0 01-4.083-.98L2 17l1.338-3.123C2.493 12.767 2 11.434 2 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM7 9H5v2h2V9zm8 0h-2v2h2V9zM9 9h2v2H9V9z" clip-rule="evenodd"/>
+        </svg>
+        <p class="text-gray-500">No messages yet. Start the conversation!</p>
+      </div>
+    </div>
+
+    <!-- Message Input -->
+    <div class="p-4 bg-white border-t border-gray-200 rounded-b-2xl">
+      <form [formGroup]="messageForm" (ngSubmit)="sendMessage()" class="flex items-center space-x-4">
+        <input formControlName="message"
+               type="text"
+               class="flex-1 px-4 py-3 border border-gray-300 rounded-full focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+               placeholder="Type your message..."
+               (keydown.enter)="sendMessage()">
+        <button type="submit"
+                [disabled]="messageForm.invalid || isSending"
+                class="p-3 text-white transition-colors bg-purple-600 rounded-full hover:bg-purple-700 disabled:bg-gray-400 disabled:cursor-not-allowed">
+          <svg *ngIf="!isSending" class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z"/>
+          </svg>
+          <svg *ngIf="isSending" class="w-6 h-6 animate-spin" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"/>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/>
+          </svg>
+        </button>
+      </form>
+      <p class="mt-2 text-xs text-center text-gray-500">
+        Messages are saved and visible in real-time
+      </p>
     </div>
   </div>
 </div>
@@ -232,6 +309,24 @@
 <div *ngIf="showScheduleModal"
      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-50"
      (click)="closeScheduleModal()">
-  <div class="w-full max-w-3xl bg-white shadow-2xl rounded-2xl max-h-[90vh] overflow-y-auto"
+  <div class="w-full max-w-2xl bg-white shadow-2xl rounded-2xl max-h-[90vh] overflow-y-auto"
        (click)="$event.stopPropagation()">
     <div class="p-6 text-white bg-gradient-to-r from-yellow-500 to-orange-500 rounded-t-2xl">
+      <h2 class="text-2xl font-bold">Manage Schedule</h2>
+    </div>
+    <div class="p-6">
+      <p class="mb-4 text-gray-700">Set your availability for each day</p>
+      <!-- Add schedule management UI here -->
+      <div class="flex justify-end gap-3 mt-6">
+        <button (click)="closeScheduleModal()"
+                class="px-6 py-2 font-semibold text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300">
+          Cancel
+        </button>
+        <button (click)="updateSchedule()"
+                class="px-6 py-2 font-semibold text-white bg-yellow-600 rounded-lg hover:bg-yellow-700">
+          Save Schedule
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -55,13 +55,13 @@ export class ChatSessionComponent implements OnInit, AfterViewChecked, OnDestroy
     this.currentUserRole = userData?.role || 'user';
 
     // Get professional details
-    const professional = await this.firebaseService['getProfessionalById'](this.professionalId);
+    const professional = await this.firebaseService.getProfessionalById(this.professionalId);
     if (professional) {
       this.professionalName = professional.fullName;
     }
 
     // Subscribe to messages
-    this.messagesSubscription = this.firebaseService['getChatMessages'](this.currentUserId, this.professionalId)
+    this.messagesSubscription = this.firebaseService.getChatMessages(this.currentUserId, this.professionalId)
       .subscribe((messages: any[]) => {
         this.messages = messages;
         this.shouldScroll = true;
@@ -89,7 +89,7 @@ export class ChatSessionComponent implements OnInit, AfterViewChecked, OnDestroy
       const messageText = this.messageForm.get('message')?.value;
 
       try {
-        await this.firebaseService['sendMessage']({
+        await this.firebaseService.sendMessage({
           senderId: this.currentUserId,
           receiverId: this.professionalId,
           text: messageText,
@@ -114,7 +114,7 @@ export class ChatSessionComponent implements OnInit, AfterViewChecked, OnDestroy
   async requestVideoCall(): Promise<void> {
     try {
       // Send video call request message
-      await this.firebaseService['sendMessage']({
+      await this.firebaseService.sendMessage({
         senderId: this.currentUserId,
         receiverId: this.professionalId,
         text: '📹 Video call requested',
@@ -136,7 +136,7 @@ export class ChatSessionComponent implements OnInit, AfterViewChecked, OnDestroy
       await this.startVideoCall();
 
       // Send acceptance message
-      await this.firebaseService['sendMessage']({
+      await this.firebaseService.sendMessage({
         senderId: this.currentUserId,
         receiverId: this.professionalId,
         text: '✅ Video call accepted',
@@ -200,12 +200,11 @@ export class ChatSessionComponent implements OnInit, AfterViewChecked, OnDestroy
     this.peerConnection.onicecandidate = (event) => {
       if (event.candidate) {
         // Send ICE candidate to remote peer via Firebase
-        // Send ICE candidate to remote peer via Firebase
-        this.firebaseService['sendIceCandidate'](
+        this.firebaseService.sendIceCandidate(
           this.currentUserId,
           this.professionalId,
           event.candidate
-        );
+        ).catch(error => console.error('Error sending ICE candidate:', error));
       }
     };
   }
@@ -248,14 +247,18 @@ export class ChatSessionComponent implements OnInit, AfterViewChecked, OnDestroy
 
     // Send end call message
     if (this.isVideoCallActive) {
-      await this.firebaseService['sendMessage']({
-        senderId: this.currentUserId,
-        receiverId: this.professionalId,
-        text: '📵 Video call ended',
-        timestamp: new Date(),
-        isRead: false,
-        type: 'video-call-ended'
-      });
+      try {
+        await this.firebaseService.sendMessage({
+          senderId: this.currentUserId,
+          receiverId: this.professionalId,
+          text: '📵 Video call ended',
+          timestamp: new Date(),
+          isRead: false,
+          type: 'video-call-ended'
+        });
+      } catch (error) {
+        console.error('Error sending end call message:', error);
+      }
     }
 
     this.isVideoCallActive = false;

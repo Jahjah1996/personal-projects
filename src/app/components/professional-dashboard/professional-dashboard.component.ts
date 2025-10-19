@@ -1,13 +1,15 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewChild, ElementRef } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
+import { FirebaseService } from '../../core/firebase.service';
 import { AngularFirestore } from '@angular/fire/compat/firestore';
-import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { Subscription } from 'rxjs';
 
 interface ChatSession {
   id: string;
   userId: string;
+  userName: string;
   clientNumber: number;
   lastMessage: Date;
   unreadCount: number;
@@ -19,11 +21,14 @@ interface ChatSession {
   templateUrl: './professional-dashboard.component.html',
   styleUrls: ['./professional-dashboard.component.css']
 })
-export class ProfessionalDashboardComponent implements OnInit {
+export class ProfessionalDashboardComponent implements OnInit, OnDestroy {
+  @ViewChild('messagesContainer') private messagesContainer!: ElementRef;
+
   userData: any = null;
   showProfileModal = false;
   showScheduleModal = false;
   showReportsModal = false;
+  showChatModal = false;
 
   stats = {
     activeClients: 0,
@@ -35,6 +40,11 @@ export class ProfessionalDashboardComponent implements OnInit {
 
   activeSessions: ChatSession[] = [];
   recentActivity: any[] = [];
+  selectedChatSession: ChatSession | null = null;
+  chatMessages: any[] = [];
+  messageForm!: FormGroup;
+  isSending = false;
+  private messagesSubscription?: Subscription;
 
   // Profile form data
   profileForm = {
@@ -70,11 +80,20 @@ export class ProfessionalDashboardComponent implements OnInit {
   constructor(
     private router: Router,
     private authService: AuthService,
-    private firestore: AngularFirestore
+    private firebaseService: FirebaseService,
+    private firestore: AngularFirestore,
+    private fb: FormBuilder
   ) {}
 
   ngOnInit(): void {
+    this.messageForm = this.fb.group({
+      message: ['', Validators.required]
+    });
     this.loadProfessionalData();
+  }
+
+  ngOnDestroy(): void {
+    this.messagesSubscription?.unsubscribe();
   }
 
   async loadProfessionalData(): Promise<void> {
@@ -106,16 +125,20 @@ export class ProfessionalDashboardComponent implements OnInit {
       };
 
       // Load availability if exists
-      const availabilityDoc = await this.firestore
-        .collection('professionals')
-        .doc(this.userData.uid)
-        .collection('settings')
-        .doc('availability')
-        .get()
-        .toPromise();
+      try {
+        const availabilityDoc = await this.firestore
+          .collection('professionals')
+          .doc(this.userData.uid)
+          .collection('settings')
+          .doc('availability')
+          .get()
+          .toPromise();
 
-      if (availabilityDoc?.exists) {
-        this.availability = availabilityDoc.data() as any;
+        if (availabilityDoc?.exists) {
+          this.availability = availabilityDoc.data() as any;
+        }
+      } catch (error) {
+        console.log('No availability settings found, using defaults');
       }
 
       // Load all data after user is authenticated
@@ -169,9 +192,10 @@ export class ProfessionalDashboardComponent implements OnInit {
       oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
 
       const weeklyMessagesSnapshot = await this.firestore
-        .collection('messages')
-        .where('receiverId', '==', professionalId)
-        .where('timestamp', '>=', oneWeekAgo)
+        .collection('messages', ref =>
+          ref.where('receiverId', '==', professionalId)
+            .where('timestamp', '>=', oneWeekAgo)
+        )
         .get()
         .toPromise();
 
@@ -194,16 +218,17 @@ export class ProfessionalDashboardComponent implements OnInit {
 
       // Get recent messages
       const messagesSnapshot = await this.firestore
-        .collection('messages')
-        .where('receiverId', '==', professionalId)
-        .orderBy('timestamp', 'desc')
-        .limit(50)
+        .collection('messages', ref =>
+          ref.where('receiverId', '==', professionalId)
+            .orderBy('timestamp', 'desc')
+            .limit(100)
+        )
         .get()
         .toPromise();
 
       const sessionsMap = new Map<string, ChatSession>();
 
-      messagesSnapshot?.docs.forEach((doc: { data: () => any; id: any; }, index: number) => {
+      messagesSnapshot?.docs.forEach((doc, index) => {
         const data = doc.data() as any;
         const userId = data.senderId;
 
@@ -211,6 +236,7 @@ export class ProfessionalDashboardComponent implements OnInit {
           sessionsMap.set(userId, {
             id: doc.id,
             userId: userId,
+            userName: `Client #${index + 1}`,
             clientNumber: index + 1,
             lastMessage: data.timestamp?.toDate() || new Date(),
             unreadCount: 0,
@@ -241,14 +267,15 @@ export class ProfessionalDashboardComponent implements OnInit {
       if (!professionalId) return;
 
       const messagesSnapshot = await this.firestore
-        .collection('messages')
-        .where('receiverId', '==', professionalId)
-        .orderBy('timestamp', 'desc')
-        .limit(10)
+        .collection('messages', ref =>
+          ref.where('receiverId', '==', professionalId)
+            .orderBy('timestamp', 'desc')
+            .limit(10)
+        )
         .get()
         .toPromise();
 
-      this.recentActivity = messagesSnapshot?.docs.map((doc: { data: () => any; }, index: number) => {
+      this.recentActivity = messagesSnapshot?.docs.map((doc, index) => {
         const data = doc.data() as any;
         return {
           type: data.type === 'video-call-request' ? 'video' : 'message',
@@ -265,16 +292,103 @@ export class ProfessionalDashboardComponent implements OnInit {
     }
   }
 
-  // Navigation methods
+  // ==================== CHAT METHODS ====================
+
+  async openChatSession(session: ChatSession): Promise<void> {
+    this.selectedChatSession = session;
+    this.showChatModal = true;
+    await this.loadChatMessages(session.userId);
+
+    // Mark messages as read
+    try {
+      await this.firebaseService.markMessagesAsRead(this.userData.uid, session.userId);
+      session.unreadCount = 0;
+    } catch (error) {
+      console.error('Error marking messages as read:', error);
+    }
+  }
+
+  async loadChatMessages(clientId: string): Promise<void> {
+    try {
+      // Subscribe to real-time messages
+      this.messagesSubscription = this.firebaseService.getChatMessages(clientId, this.userData.uid)
+        .subscribe((messages: any[]) => {
+          this.chatMessages = messages;
+          // Auto-scroll to bottom
+          setTimeout(() => this.scrollToBottom(), 100);
+        });
+    } catch (error) {
+      console.error('Error loading chat messages:', error);
+    }
+  }
+
+  async sendMessage(): Promise<void> {
+    if (!this.messageForm.valid || !this.selectedChatSession || this.isSending) {
+      return;
+    }
+
+    this.isSending = true;
+    const messageText = this.messageForm.get('message')?.value;
+
+    try {
+      await this.firebaseService.sendMessage({
+        senderId: this.userData.uid,
+        receiverId: this.selectedChatSession.userId,
+        text: messageText,
+        timestamp: new Date(),
+        isRead: false,
+        type: 'text'
+      });
+
+      this.messageForm.reset();
+    } catch (error) {
+      console.error('Error sending message:', error);
+      alert('Failed to send message. Please try again.');
+    } finally {
+      this.isSending = false;
+    }
+  }
+
+  closeChatModal(): void {
+    this.showChatModal = false;
+    this.selectedChatSession = null;
+    this.chatMessages = [];
+    this.messagesSubscription?.unsubscribe();
+    this.messageForm.reset();
+  }
+
+  private scrollToBottom(): void {
+    try {
+      if (this.messagesContainer) {
+        this.messagesContainer.nativeElement.scrollTop =
+          this.messagesContainer.nativeElement.scrollHeight;
+      }
+    } catch (err) {
+      console.error('Scroll error:', err);
+    }
+  }
+
+  isCurrentUserMessage(message: any): boolean {
+    return message.senderId === this.userData?.uid;
+  }
+
+  getTimeAgo(timestamp: any): string {
+    const now = new Date();
+    const messageDate = timestamp?.toDate ? timestamp.toDate() : new Date(timestamp);
+    const seconds = Math.floor((now.getTime() - messageDate.getTime()) / 1000);
+
+    if (seconds < 60) return 'just now';
+    if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+    if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
+    return messageDate.toLocaleDateString();
+  }
+
+  // ==================== NAVIGATION & MODALS ====================
+
   navigateToResources(): void {
     this.router.navigate(['/resources']);
   }
 
-  openChatSession(userId: string): void {
-    this.router.navigate(['/chat-session', userId]);
-  }
-
-  // Modal methods
   openProfileModal(): void {
     this.showProfileModal = true;
   }
@@ -299,7 +413,6 @@ export class ProfessionalDashboardComponent implements OnInit {
     this.showReportsModal = false;
   }
 
-  // Profile update
   async updateProfile(): Promise<void> {
     try {
       const userId = this.userData?.uid;
@@ -315,7 +428,6 @@ export class ProfessionalDashboardComponent implements OnInit {
         updatedAt: new Date()
       });
 
-      // Update local userData
       this.userData = {
         ...this.userData,
         ...this.profileForm
@@ -329,7 +441,6 @@ export class ProfessionalDashboardComponent implements OnInit {
     }
   }
 
-  // Schedule update
   async updateSchedule(): Promise<void> {
     try {
       const userId = this.userData?.uid;
@@ -350,7 +461,6 @@ export class ProfessionalDashboardComponent implements OnInit {
     }
   }
 
-  // Export reports
   exportReports(): void {
     const reportData = {
       professional: this.userData?.fullName,

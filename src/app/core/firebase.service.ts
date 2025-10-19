@@ -2,7 +2,8 @@ import { Injectable } from '@angular/core';
 import { AngularFireDatabase } from '@angular/fire/compat/database';
 import { AngularFirestore } from '@angular/fire/compat/firestore';
 import { AuthService } from './auth.service';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 
 export interface MoodEntry {
   mood: string;
@@ -24,6 +25,16 @@ export interface ParishData {
   name: string;
   count: number;
   percentage: number;
+}
+
+export interface ChatMessage {
+  id?: string;
+  senderId: string;
+  receiverId: string;
+  text: string;
+  timestamp: Date | any;
+  isRead: boolean;
+  type: 'text' | 'video-call-request' | 'video-call-accepted' | 'video-call-ended';
 }
 
 @Injectable({
@@ -163,6 +174,112 @@ export class FirebaseService {
     return stats;
   }
 
+  // ==================== CHAT METHODS ====================
+
+  /**
+   * Send a chat message
+   */
+  async sendMessage(messageData: ChatMessage): Promise<void> {
+    try {
+      const message: ChatMessage = {
+        senderId: messageData.senderId,
+        receiverId: messageData.receiverId,
+        text: messageData.text,
+        timestamp: messageData.timestamp instanceof Date
+          ? messageData.timestamp
+          : new Date(messageData.timestamp),
+        isRead: false,
+        type: messageData.type || 'text'
+      };
+
+      await this.firestore.collection('messages').add(message);
+      console.log('Message sent successfully');
+    } catch (error) {
+      console.error('Error sending message:', error);
+      throw new Error('Failed to send message');
+    }
+  }
+
+  /**
+   * Get chat messages between two users
+   */
+  getChatMessages(userId1: string, userId2: string): Observable<ChatMessage[]> {
+    return this.firestore.collection('messages', ref =>
+      ref
+        .where('senderId', 'in', [userId1, userId2])
+        .where('receiverId', 'in', [userId1, userId2])
+        .orderBy('timestamp', 'asc')
+    ).snapshotChanges().pipe(
+      map(actions =>
+        actions.map(a => ({
+          id: a.payload.doc.id,
+          ...(a.payload.doc.data() as ChatMessage)
+        }))
+      )
+    );
+  }
+
+  /**
+   * Get a professional by ID
+   */
+  async getProfessionalById(professionalId: string): Promise<any> {
+    try {
+      const doc = await this.firestore.collection('users').doc(professionalId).get().toPromise();
+      if (doc?.exists) {
+        return doc.data();
+      }
+      return null;
+    } catch (error) {
+      console.error('Error fetching professional:', error);
+      return null;
+    }
+  }
+
+  /**
+   * Send ICE candidate for WebRTC
+   */
+  async sendIceCandidate(
+    senderId: string,
+    receiverId: string,
+    candidate: RTCIceCandidate
+  ): Promise<void> {
+    try {
+      await this.firestore.collection('ice_candidates').add({
+        senderId,
+        receiverId,
+        candidate: candidate.candidate,
+        sdpMLineIndex: candidate.sdpMLineIndex,
+        sdpMid: candidate.sdpMid,
+        timestamp: new Date()
+      });
+    } catch (error) {
+      console.error('Error sending ICE candidate:', error);
+    }
+  }
+
+  /**
+   * Mark messages as read
+   */
+  async markMessagesAsRead(userId: string, otherUserId: string): Promise<void> {
+    try {
+      const batch = this.firestore.firestore.batch();
+      const querySnapshot = await this.firestore.collection('messages', ref =>
+        ref
+          .where('senderId', '==', otherUserId)
+          .where('receiverId', '==', userId)
+          .where('isRead', '==', false)
+      ).get().toPromise();
+
+      querySnapshot?.docs.forEach(doc => {
+        batch.update(doc.ref, { isRead: true });
+      });
+
+      await batch.commit();
+    } catch (error) {
+      console.error('Error marking messages as read:', error);
+    }
+  }
+
   // ==================== ADMIN METHODS ====================
 
   /**
@@ -170,27 +287,30 @@ export class FirebaseService {
    */
   async getAdminStats(): Promise<AdminStats> {
     try {
-      const usersSnapshot = await firstValueFrom(
-        this.firestore.collection('users', ref => ref.where('role', '==', 'user')).get()
-      );
+      const usersSnapshot = await this.firestore
+        .collection('users', ref => ref.where('role', '==', 'user'))
+        .get()
+        .toPromise();
 
-      const profsSnapshot = await firstValueFrom(
-        this.firestore.collection('users', ref =>
+      const profsSnapshot = await this.firestore
+        .collection('users', ref =>
           ref.where('role', '==', 'professional').where('verified', '==', true)
-        ).get()
-      );
+        )
+        .get()
+        .toPromise();
 
-      const pendingSnapshot = await firstValueFrom(
-        this.firestore.collection('users', ref =>
+      const pendingSnapshot = await this.firestore
+        .collection('users', ref =>
           ref.where('role', '==', 'professional').where('verified', '==', false)
-        ).get()
-      );
+        )
+        .get()
+        .toPromise();
 
       return {
-        totalUsers: usersSnapshot.size,
-        activeProfessionals: profsSnapshot.size,
+        totalUsers: usersSnapshot?.size || 0,
+        activeProfessionals: profsSnapshot?.size || 0,
         totalSessions: 0,
-        pendingApprovals: pendingSnapshot.size
+        pendingApprovals: pendingSnapshot?.size || 0
       };
     } catch (error) {
       console.error('Error getting admin stats:', error);
@@ -208,16 +328,17 @@ export class FirebaseService {
    */
   async getPendingProfessionals(): Promise<any[]> {
     try {
-      const snapshot = await firstValueFrom(
-        this.firestore.collection('users', ref =>
+      const snapshot = await this.firestore
+        .collection('users', ref =>
           ref.where('role', '==', 'professional').where('verified', '==', false)
-        ).get()
-      );
+        )
+        .get()
+        .toPromise();
 
-      return snapshot.docs.map(doc => ({
+      return snapshot?.docs.map(doc => ({
         id: doc.id,
         ...(doc.data() as any)
-      }));
+      })) || [];
     } catch (error) {
       console.error('Error getting pending professionals:', error);
       return [];
@@ -229,14 +350,15 @@ export class FirebaseService {
    */
   async getUsersByParish(): Promise<ParishData[]> {
     try {
-      const snapshot = await firstValueFrom(
-        this.firestore.collection('users', ref => ref.where('role', '==', 'user')).get()
-      );
+      const snapshot = await this.firestore
+        .collection('users', ref => ref.where('role', '==', 'user'))
+        .get()
+        .toPromise();
 
       const parishCounts: { [key: string]: number } = {};
       let total = 0;
 
-      snapshot.docs.forEach(doc => {
+      snapshot?.docs.forEach(doc => {
         const data = doc.data() as any;
         const parish = data.parish || 'Unknown';
         parishCounts[parish] = (parishCounts[parish] || 0) + 1;
@@ -289,16 +411,17 @@ export class FirebaseService {
    */
   async getVerifiedProfessionals(): Promise<any[]> {
     try {
-      const snapshot = await firstValueFrom(
-        this.firestore.collection('users', ref =>
+      const snapshot = await this.firestore
+        .collection('users', ref =>
           ref.where('role', '==', 'professional').where('verified', '==', true)
-        ).get()
-      );
+        )
+        .get()
+        .toPromise();
 
-      return snapshot.docs.map(doc => ({
+      return snapshot?.docs.map(doc => ({
         id: doc.id,
         ...(doc.data() as any)
-      }));
+      })) || [];
     } catch (error) {
       console.error('Error getting professionals:', error);
       return [];
@@ -310,18 +433,20 @@ export class FirebaseService {
    */
   async searchProfessionalsByParish(parish: string): Promise<any[]> {
     try {
-      const snapshot = await firstValueFrom(
-        this.firestore.collection('users', ref =>
-          ref.where('role', '==', 'professional')
+      const snapshot = await this.firestore
+        .collection('users', ref =>
+          ref
+            .where('role', '==', 'professional')
             .where('verified', '==', true)
             .where('parish', '==', parish)
-        ).get()
-      );
+        )
+        .get()
+        .toPromise();
 
-      return snapshot.docs.map(doc => ({
+      return snapshot?.docs.map(doc => ({
         id: doc.id,
         ...(doc.data() as any)
-      }));
+      })) || [];
     } catch (error) {
       console.error('Error searching professionals:', error);
       return [];
@@ -333,18 +458,20 @@ export class FirebaseService {
    */
   async searchProfessionalsBySpecialization(specialization: string): Promise<any[]> {
     try {
-      const snapshot = await firstValueFrom(
-        this.firestore.collection('users', ref =>
-          ref.where('role', '==', 'professional')
+      const snapshot = await this.firestore
+        .collection('users', ref =>
+          ref
+            .where('role', '==', 'professional')
             .where('verified', '==', true)
             .where('specialization', '==', specialization)
-        ).get()
-      );
+        )
+        .get()
+        .toPromise();
 
-      return snapshot.docs.map(doc => ({
+      return snapshot?.docs.map(doc => ({
         id: doc.id,
         ...(doc.data() as any)
-      }));
+      })) || [];
     } catch (error) {
       console.error('Error searching professionals:', error);
       return [];
