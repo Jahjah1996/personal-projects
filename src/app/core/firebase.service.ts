@@ -30,7 +30,6 @@ export interface ParishData {
   providedIn: 'root'
 })
 export class FirebaseService {
-  [x: string]: any;
   constructor(
     private db: AngularFireDatabase,
     private firestore: AngularFirestore,
@@ -190,7 +189,7 @@ export class FirebaseService {
       return {
         totalUsers: usersSnapshot.size,
         activeProfessionals: profsSnapshot.size,
-        totalSessions: 0, // Implement chat sessions count if needed
+        totalSessions: 0,
         pendingApprovals: pendingSnapshot.size
       };
     } catch (error) {
@@ -215,10 +214,10 @@ export class FirebaseService {
         ).get()
       );
 
-     return snapshot.docs.map(doc => ({
-  id: doc.id,
-  ...(doc.data() as any)
-}));
+      return snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...(doc.data() as any)
+      }));
     } catch (error) {
       console.error('Error getting pending professionals:', error);
       return [];
@@ -297,9 +296,9 @@ export class FirebaseService {
       );
 
       return snapshot.docs.map(doc => ({
-  id: doc.id,
-  ...(doc.data() as any)
-}));
+        id: doc.id,
+        ...(doc.data() as any)
+      }));
     } catch (error) {
       console.error('Error getting professionals:', error);
       return [];
@@ -320,9 +319,9 @@ export class FirebaseService {
       );
 
       return snapshot.docs.map(doc => ({
-  id: doc.id,
-  ...(doc.data() as any)
-}));
+        id: doc.id,
+        ...(doc.data() as any)
+      }));
     } catch (error) {
       console.error('Error searching professionals:', error);
       return [];
@@ -343,9 +342,9 @@ export class FirebaseService {
       );
 
       return snapshot.docs.map(doc => ({
-  id: doc.id,
-  ...(doc.data() as any)
-}));
+        id: doc.id,
+        ...(doc.data() as any)
+      }));
     } catch (error) {
       console.error('Error searching professionals:', error);
       return [];
