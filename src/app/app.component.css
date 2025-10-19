@@ -27,7 +27,7 @@ nav a[aria-label*="Silent Signals Home"] > div {
 nav a[aria-label*="Silent Signals Home"] span {
   font-size: 1.25rem;
   font-weight: 700;
-  color: #111827 !important;
+  
   letter-spacing: -0.025em;
 }
 
