@@ -12,6 +12,22 @@ interface MotivationalQuote {
   category: string;
 }
 
+interface Testimonial {
+  id: number;
+  name: string;
+  age: number;
+  type: 'written' | 'audio' | 'video';
+  category: string;
+  title: string;
+  excerpt: string;
+  story: string;
+  image: string;
+  dateShared: string;
+  audioUrl: string | null;
+  videoUrl: string | null;
+  helpfulCount: number;
+}
+
 @Component({
   selector: 'app-resources',
   templateUrl: './resources.component.html',
@@ -30,7 +46,7 @@ export class ResourcesComponent implements OnInit, OnDestroy {
   currentMusicVolume = 0.3;
   private audioElement: HTMLAudioElement | null = null;
 
-  // Bubble popping game - FIXED
+  // Bubble popping game
   bubbles: any[] = [];
   gameScore = 0;
   isGameActive = false;
@@ -91,12 +107,13 @@ export class ResourcesComponent implements OnInit, OnDestroy {
     }
   ];
 
-  categories = ['All', 'Videos', 'Games', 'Tools', 'Articles', 'Apps', 'Support Groups', 'Quotes'];
+  categories = ['All', 'Videos', 'Games', 'Tools', 'Articles', 'Apps', 'Support Groups', 'Quotes', 'Stories'];
 
   videoResources: any[] = [];
   articleResources: any[] = [];
   recommendedApps: any[] = [];
   supportGroups: any[] = [];
+  testimonials: Testimonial[] = [];
 
   constructor(
     private router: Router,
@@ -220,6 +237,100 @@ export class ResourcesComponent implements OnInit, OnDestroy {
         contact: '876-555-0123'
       }
     ];
+
+    // Initialize testimonials
+    this.testimonials = [
+      {
+        id: 1,
+        name: 'Michael T.',
+        age: 28,
+        type: 'written',
+        category: 'Suicide Survivor',
+        title: 'Finding Light in the Darkness',
+        excerpt: 'Two years ago, I didn\'t think I\'d see my next birthday. Today, I\'m celebrating life every day.',
+        story: 'Two years ago, I was at my lowest point. Depression had consumed me, and I couldn\'t see a way forward. One night, I called the crisis hotline, and that conversation saved my life. The counselor helped me realize that my pain was temporary, but ending my life would be permanent. With therapy, medication, and support from loved ones, I slowly rebuilt my life. Today, I volunteer at the same crisis center that saved me. If you\'re struggling, please reach out. Your story isn\'t over yet.',
+        image: '🌅',
+        dateShared: 'January 2024',
+        audioUrl: null,
+        videoUrl: null,
+        helpfulCount: 0
+      },
+      {
+        id: 2,
+        name: 'Sarah J.',
+        age: 35,
+        type: 'audio',
+        category: 'Loss Survivor',
+        title: 'Healing After Loss',
+        excerpt: 'Losing my brother to suicide was the hardest thing I\'ve ever faced. Here\'s how I found peace.',
+        story: 'When my younger brother took his own life three years ago, my world shattered. The guilt, the "what ifs," and the pain felt unbearable. I blamed myself for not seeing the signs. Through grief counseling and connecting with other loss survivors, I learned that healing doesn\'t mean forgetting. It means honoring his memory while finding the strength to live fully. I now advocate for mental health awareness in his name. If you\'ve lost someone, know that you\'re not alone, and it\'s okay to seek help.',
+        image: '💙',
+        dateShared: 'March 2024',
+        audioUrl: null,
+        videoUrl: null,
+        helpfulCount: 0
+      },
+      {
+        id: 3,
+        name: 'David L.',
+        age: 42,
+        type: 'video',
+        category: 'Recovery Journey',
+        title: 'From Hopeless to Hopeful',
+        excerpt: 'Mental illness took everything from me. But recovery gave me a second chance at life.',
+        story: 'I lost my job, my home, and nearly my family to severe depression and anxiety. At 40 years old, I found myself starting over. But that rock bottom became my foundation. I entered intensive therapy, joined support groups, and slowly learned to manage my mental health. Two years later, I\'m employed, reconnected with my family, and genuinely happy. Recovery isn\'t linear, but it\'s possible. Don\'t give up on yourself.',
+        image: '🌟',
+        dateShared: 'February 2024',
+        audioUrl: null,
+        videoUrl: null,
+        helpfulCount: 0
+      },
+      {
+        id: 4,
+        name: 'Lisa M.',
+        age: 23,
+        type: 'written',
+        category: 'Youth Perspective',
+        title: 'It Gets Better',
+        excerpt: 'As a young adult struggling with mental health, I want you to know: it really does get better.',
+        story: 'Throughout high school and my first years of university, I struggled with suicidal thoughts. The pressure, the loneliness, and the feeling that I didn\'t fit in anywhere was overwhelming. I started seeing a therapist specializing in young adults, and it changed everything. I learned coping strategies, found my community, and discovered my passion for helping others. To any young person reading this: your teenage years and early twenties can be incredibly hard, but they don\'t define your entire life. Reach out. Talk to someone. You matter.',
+        image: '🦋',
+        dateShared: 'April 2024',
+        audioUrl: null,
+        videoUrl: null,
+        helpfulCount: 0
+      },
+      {
+        id: 5,
+        name: 'Robert K.',
+        age: 55,
+        type: 'written',
+        category: 'Long-term Recovery',
+        title: 'Thirty Years of Choosing Life',
+        excerpt: 'I\'ve been managing my mental health for three decades. Here\'s what I\'ve learned.',
+        story: 'At 25, I attempted to take my own life. That moment led me to begin a journey of recovery that has now spanned 30 years. I\'ve had setbacks, relapses, and dark days. But I\'ve also experienced joy, love, and fulfillment I never thought possible. Mental health management is a lifelong commitment, but it\'s worth it. I\'ve raised a family, built a career, and found meaning in helping others. If you\'re just starting your recovery journey, know that long, beautiful life is possible.',
+        image: '🌳',
+        dateShared: 'May 2024',
+        audioUrl: null,
+        videoUrl: null,
+        helpfulCount: 0
+      },
+      {
+        id: 6,
+        name: 'Jennifer P.',
+        age: 31,
+        type: 'written',
+        category: 'Parent\'s Perspective',
+        title: 'Fighting for My Children',
+        excerpt: 'As a single mother battling depression, my children became my reason to keep fighting.',
+        story: 'Postpartum depression spiraled into chronic depression, and I found myself unable to care for my two children. The shame and guilt were crushing. But looking into my children\'s eyes, I knew I had to fight. I entered treatment, built a support network, and learned to ask for help. It wasn\'t easy, but today I\'m the mother I always wanted to be. If you\'re a parent struggling, please know: seeking help isn\'t weakness. It\'s the bravest thing you can do for yourself and your children.',
+        image: '👨‍👩‍👧‍👦',
+        dateShared: 'March 2024',
+        audioUrl: null,
+        videoUrl: null,
+        helpfulCount: 0
+      }
+    ];
   }
 
   // Background Music Methods
@@ -251,7 +362,7 @@ export class ResourcesComponent implements OnInit, OnDestroy {
     }
   }
 
-  // FIXED Bubble Popping Game Methods
+  // Bubble Popping Game Methods
   startBubbleGame(): void {
     this.isGameActive = true;
     this.gameScore = 0;
@@ -378,10 +489,62 @@ export class ResourcesComponent implements OnInit, OnDestroy {
     window.open(article.url, '_blank');
   }
 
+  // Testimonials Methods
+  markTestimonialHelpful(testimonial: Testimonial): void {
+    testimonial.helpfulCount = (testimonial.helpfulCount || 0) + 1;
+    
+    // In production, save to Firebase
+    if (this.isLoggedIn) {
+      const userId = this.authService.uid;
+      this.firestore
+        .collection('testimonial_helpful')
+        .add({
+          testimonialId: testimonial.id,
+          userId: userId,
+          timestamp: new Date()
+        })
+        .then(() => {
+          console.log(`Testimonial ${testimonial.id} marked helpful`);
+        })
+        .catch(error => {
+          console.error('Error marking testimonial helpful:', error);
+        });
+    }
+  }
+
+  shareTestimonial(testimonial: Testimonial): void {
+    const text = `"${testimonial.title}" by ${testimonial.name}\n\n${testimonial.excerpt}\n\nRead more stories of hope at Silent Signals JA`;
+    
+    if (navigator.share) {
+      navigator.share({
+        title: testimonial.title,
+        text: text
+      }).catch(() => {
+        // Fallback to clipboard
+        this.copyToClipboard(text);
+      });
+    } else {
+      this.copyToClipboard(text);
+    }
+  }
+
+  private copyToClipboard(text: string): void {
+    navigator.clipboard.writeText(text).then(() => {
+      alert('Story link copied to clipboard! 📋');
+    }).catch(err => {
+      console.error('Error copying to clipboard:', err);
+    });
+  }
+
   goBack(): void {
-    if (this.userRole === 'user') this.router.navigate(['/user-dashboard']);
-    else if (this.userRole === 'professional') this.router.navigate(['/professional-dashboard']);
-    else if (this.userRole === 'admin') this.router.navigate(['/admin-dashboard']);
-    else this.location.back();
+    if (this.userRole === 'user') {
+      this.router.navigate(['/user-dashboard']);
+    } else if (this.userRole === 'professional') {
+      this.router.navigate(['/professional-dashboard']);
+    } else if (this.userRole === 'admin') {
+      this.router.navigate(['/admin-dashboard']);
+    } else {
+      this.location.back();
+    }
   }
 }
