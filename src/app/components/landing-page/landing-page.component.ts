@@ -13,6 +13,7 @@ export class LandingPageComponent implements OnInit {
   isVoiceAssistantActive = false;
   private synth: SpeechSynthesis | null = null;
   private recognition: any = null;
+  private currentPageContent = '';
 
   constructor(
     private router: Router,
@@ -48,6 +49,13 @@ export class LandingPageComponent implements OnInit {
 
     // Announce page load for screen readers
     this.announcePageLoad();
+
+    // Load voices when they become available
+    if (this.synth) {
+      this.synth.onvoiceschanged = () => {
+        console.log('Voices loaded:', this.synth?.getVoices().length);
+      };
+    }
   }
 
   announcePageLoad(): void {
@@ -60,7 +68,7 @@ export class LandingPageComponent implements OnInit {
     this.isVoiceAssistantActive = !this.isVoiceAssistantActive;
 
     if (this.isVoiceAssistantActive) {
-      this.speak('Voice assistant activated. You can say: Register, Login, Resources, or Crisis Help.');
+      this.speak('Voice assistant activated. You can say: Register, Login, Resources, Crisis Help, or Read to hear the page content.');
       this.startListening();
     } else {
       this.speak('Voice assistant deactivated.');
@@ -75,9 +83,29 @@ export class LandingPageComponent implements OnInit {
     this.synth.cancel();
 
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = 0.9;
-    utterance.pitch = 1;
+
+    // Get available voices and select a more natural one
+    const voices = this.synth.getVoices();
+
+    // Prefer Google UK English Female, Samantha, or other natural voices
+    const preferredVoice = voices.find(voice =>
+      voice.name.includes('Google UK English Female') ||
+      voice.name.includes('Samantha') ||
+      voice.name.includes('Microsoft Zira') ||
+      voice.name.includes('Female') ||
+      voice.name.includes('Natural')
+    );
+
+    if (preferredVoice) {
+      utterance.voice = preferredVoice;
+      console.log('Using voice:', preferredVoice.name);
+    }
+
+    // Adjusted for more natural speech
+    utterance.rate = 0.95;
+    utterance.pitch = 1.1;
     utterance.volume = 1;
+    utterance.lang = 'en-US';
 
     this.synth.speak(utterance);
   }
@@ -126,18 +154,62 @@ export class LandingPageComponent implements OnInit {
       this.router.navigate(['/resources']);
     } else if (command.includes('crisis') || command.includes('emergency')) {
       this.speak('For immediate crisis support, call 888-429-5273. Would you like me to read the crisis information?');
-      this.readCrisisInfo();
+      setTimeout(() => this.readCrisisInfo(), 2000);
     } else if (command.includes('professional')) {
       this.speak('Navigating to professional registration.');
       this.router.navigate(['/register-professional']);
+    } else if (command.includes('read')) {
+      this.speak('Reading page content.');
+      setTimeout(() => this.readPageContent(), 500);
     } else {
-      this.speak('Available commands: Register, Login, Resources, Crisis Help, or Professional Registration.');
+      this.speak('Available commands: Register, Login, Resources, Crisis Help, Professional Registration, or Read to hear the page content.');
     }
   }
 
   readCrisisInfo(): void {
-    const info = 'National Suicide Prevention Lifeline: 1-888-429-5273. Available 24 hours, 7 days a week. Free and confidential support.';
+    const info = 'National Suicide Prevention Lifeline: 1-888-429-5273. Available 24 hours, 7 days a week. Free and confidential support. Lifeline Jamaica: 1-888-639-5433. Crisis intervention and emotional support available at any time.';
     this.speak(info);
+  }
+
+  readPageContent(): void {
+    // Get main text content from the page
+    const mainContent = document.querySelector('main');
+
+    if (!mainContent) {
+      this.speak('Unable to read page content.');
+      return;
+    }
+
+    // Extract readable text from headings and paragraphs
+    const headings = Array.from(mainContent.querySelectorAll('h1, h2, h3'));
+    const paragraphs = Array.from(mainContent.querySelectorAll('p'));
+
+    let contentToRead = '';
+
+    // Read main heading
+    if (headings.length > 0) {
+      const mainHeading = (headings[0] as HTMLElement).innerText;
+      contentToRead += mainHeading + '. ';
+    }
+
+    // Read first few paragraphs
+    paragraphs.slice(0, 3).forEach(p => {
+      const text = (p as HTMLElement).innerText.trim();
+      if (text && text.length > 10 && !text.includes('©')) {
+        contentToRead += text + '. ';
+      }
+    });
+
+    // Limit length for better user experience
+    if (contentToRead.length > 600) {
+      contentToRead = contentToRead.substring(0, 600) + '... To hear more, say read again.';
+    }
+
+    if (contentToRead.trim()) {
+      this.speak(contentToRead);
+    } else {
+      this.speak('No content available to read on this page.');
+    }
   }
 
   navigateToUserRegister(): void {
