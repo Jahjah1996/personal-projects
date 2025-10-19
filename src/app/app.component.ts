@@ -1,4 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, HostListener } from '@angular/core';
+import { Router, NavigationEnd } from '@angular/router';
+import { AuthService } from './core/auth.service';
+import { filter } from 'rxjs/operators';
 
 @Component({
   selector: 'app-root',
