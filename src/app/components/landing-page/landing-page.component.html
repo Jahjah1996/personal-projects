@@ -1,37 +1,31 @@
 <div class="min-h-screen bg-gray-50" (keypress)="onKeyPress($event)">
-  <!-- Voice Assistant Floating Button -->
-  <button
-    (click)="toggleVoiceAssistant()"
+  <!-- Voice Assistant -->
+  <button (click)="toggleVoiceAssistant()"
     [class.bg-green-500]="isVoiceAssistantActive"
     [class.bg-blue-600]="!isVoiceAssistantActive"
-    class="fixed z-50 flex items-center justify-center w-16 h-16 text-white transition-all transform rounded-full shadow-2xl bottom-6 right-6 hover:scale-110 focus:outline-none focus:ring-4 focus:ring-blue-300"
-    aria-label="Toggle voice assistant"
-    title="Press V or click to toggle voice assistant">
-    <svg *ngIf="!isVoiceAssistantActive" class="w-8 h-8" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+    class="fixed z-50 flex items-center justify-center w-16 h-16 text-white transition-all transform rounded-full shadow-2xl bottom-6 right-6 hover:scale-110"
+    aria-label="Toggle voice assistant">
+    <svg *ngIf="!isVoiceAssistantActive" class="w-8 h-8" fill="currentColor" viewBox="0 0 20 20">
       <path fill-rule="evenodd" d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4zm4 10.93A7.001 7.001 0 0017 8a1 1 0 10-2 0A5 5 0 015 8a1 1 0 00-2 0 7.001 7.001 0 006 6.93V17H6a1 1 0 100 2h8a1 1 0 100-2h-3v-2.07z" clip-rule="evenodd"/>
     </svg>
-    <svg *ngIf="isVoiceAssistantActive" class="w-8 h-8 animate-pulse" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+    <svg *ngIf="isVoiceAssistantActive" class="w-8 h-8 animate-pulse" fill="currentColor" viewBox="0 0 20 20">
       <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
     </svg>
   </button>
 
-  <!-- Voice Assistant Status -->
   <div *ngIf="isVoiceAssistantActive"
-       class="fixed z-40 px-6 py-3 text-white bg-green-600 shadow-lg bottom-24 right-6 rounded-xl"
-       role="status"
-       aria-live="polite">
+       class="fixed z-40 px-6 py-3 text-white bg-green-600 shadow-lg bottom-24 right-6 rounded-xl">
     <div class="flex items-center space-x-3">
-      <svg class="w-5 h-5 animate-pulse" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+      <svg class="w-5 h-5 animate-pulse" fill="currentColor" viewBox="0 0 20 20">
         <path fill-rule="evenodd" d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4zm4 10.93A7.001 7.001 0 0017 8a1 1 0 10-2 0A5 5 0 015 8a1 1 0 00-2 0 7.001 7.001 0 006 6.93V17H6a1 1 0 100 2h8a1 1 0 100-2h-3v-2.07z" clip-rule="evenodd"/>
       </svg>
-      <span class="font-semibold">Listening...</span>
+      <span class="font-semibold">I'm listening...</span>
     </div>
   </div>
 
-  <!-- CTA Section with Buttons and Background Image -->
+  <!-- Hero Section -->
   <section class="relative px-4 py-16 overflow-hidden">
-    <!-- Background Image with overlay -->
-    <div class="absolute inset-0 z-0" role="img" aria-label="Jamaican beach background">
+    <div class="absolute inset-0 z-0">
       <div class="absolute inset-0 bg-gradient-to-r from-teal-900/80 to-blue-900/70"></div>
       <img src="https://images.unsplash.com/photo-1544551763-46a013bb70d5?q=80&w=2070"
            alt=""
@@ -40,28 +34,27 @@
       <div class="hidden w-full h-full bg-gradient-to-br from-teal-400 via-blue-500 to-purple-600"></div>
     </div>
 
-    <!-- Content -->
     <div class="relative z-10 max-w-4xl mx-auto text-center">
       <div class="p-8 bg-white/10 backdrop-blur-md rounded-3xl">
         <h2 class="mb-6 text-4xl font-bold text-white md:text-5xl drop-shadow-lg">
-          You're not alone — <br class="hidden md:block"/>
-          <span class="text-emerald-300">healing starts here</span>
+          Hey, you don't have to go through this alone 💙
         </h2>
-        <p class="max-w-3xl mx-auto mb-10 text-xl text-white md:text-2xl drop-shadow-md">
-          Find support and guidance on your journey to mental wellness with our compassionate community of licensed professionals.
+        <p class="max-w-3xl mx-auto mb-4 text-xl text-white md:text-2xl drop-shadow-md">
+          Whether you're having a tough day or just need someone to talk to, we're here.
+          Real support from real people who actually get it.
+        </p>
+        <p class="max-w-2xl mx-auto mb-10 text-lg text-white/90">
+          No judgment. No pressure. Just a safe space where you can be yourself and find the help you need.
         </p>
 
-        <!-- CTA Buttons -->
         <nav aria-label="Primary actions" class="flex flex-col justify-center gap-4 sm:flex-row">
           <a routerLink="/register-user"
-             class="px-8 py-4 text-lg font-semibold text-white transition-all duration-300 transform rounded-full shadow-xl bg-emerald-500 hover:bg-emerald-600 hover:scale-105 focus:outline-none focus:ring-4 focus:ring-emerald-300 focus:ring-offset-2"
-             role="button">
-            Get Started Free
+             class="px-8 py-4 text-lg font-semibold text-white transition-all duration-300 transform rounded-full shadow-xl bg-emerald-500 hover:bg-emerald-600 hover:scale-105">
+            I'm ready to start
           </a>
           <a routerLink="/resources"
-             class="px-8 py-4 text-lg font-semibold transition-all duration-300 transform bg-white rounded-full shadow-xl text-emerald-600 hover:bg-gray-100 hover:scale-105 focus:outline-none focus:ring-4 focus:ring-emerald-300 focus:ring-offset-2"
-             role="button">
-            View Resources
+             class="px-8 py-4 text-lg font-semibold transition-all duration-300 transform bg-white rounded-full shadow-xl text-emerald-600 hover:bg-gray-100 hover:scale-105">
+            Just browsing for now
           </a>
         </nav>
       </div>
@@ -69,66 +62,69 @@
   </section>
 
   <!-- Features Section -->
-  <section class="px-4 py-20 bg-gray-50" aria-labelledby="features-heading">
+  <section class="px-4 py-20 bg-gray-50">
     <div class="container mx-auto">
-      <h2 id="features-heading" class="mb-4 text-4xl font-bold text-center text-gray-800">
-        Why Choose Silent Signals JA?
-        <span aria-hidden="true">💙</span>
+      <h2 class="mb-4 text-4xl font-bold text-center text-gray-800">
+        Why people choose Silent Signals 💜
       </h2>
-      <p class="mb-12 text-xl text-center text-gray-600">Your wellbeing is our mission</p>
+      <p class="mb-12 text-xl text-center text-gray-600">Here's what makes us different</p>
 
       <div class="grid gap-8 md:grid-cols-3">
-        <!-- Feature Card 1 -->
+        <!-- Feature 1 -->
         <article class="p-8 text-center transition-all transform bg-white shadow-lg rounded-2xl hover:shadow-2xl hover:scale-105">
-          <div class="flex items-center justify-center w-20 h-20 mx-auto mb-4 rounded-full bg-emerald-100" aria-hidden="true">
+          <div class="flex items-center justify-center w-20 h-20 mx-auto mb-4 rounded-full bg-emerald-100">
             <svg class="w-10 h-10 text-emerald-600" fill="currentColor" viewBox="0 0 20 20">
               <path d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"/>
             </svg>
           </div>
-          <h3 class="mb-3 text-2xl font-bold text-gray-800">100% Anonymous</h3>
-          <p class="text-gray-600">Connect with therapists without revealing your identity. Your privacy is protected.</p>
+          <h3 class="mb-3 text-2xl font-bold text-gray-800">Your secret's safe</h3>
+          <p class="text-gray-600">
+            Talk to professionals without sharing who you are. Sometimes it's easier to open up when you know your privacy is protected.
+          </p>
         </article>
 
-        <!-- Feature Card 2 -->
+        <!-- Feature 2 -->
         <article class="p-8 text-center transition-all transform bg-white shadow-lg rounded-2xl hover:shadow-2xl hover:scale-105">
-          <div class="flex items-center justify-center w-20 h-20 mx-auto mb-4 bg-blue-100 rounded-full" aria-hidden="true">
+          <div class="flex items-center justify-center w-20 h-20 mx-auto mb-4 bg-blue-100 rounded-full">
             <svg class="w-10 h-10 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
               <path fill-rule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
             </svg>
           </div>
-          <h3 class="mb-3 text-2xl font-bold text-gray-800">Licensed Professionals</h3>
-          <p class="text-gray-600">All therapists are verified, licensed mental health professionals in Jamaica.</p>
+          <h3 class="mb-3 text-2xl font-bold text-gray-800">Real professionals</h3>
+          <p class="text-gray-600">
+            Every therapist is licensed and verified. They're not just qualified — they genuinely care about helping you feel better.
+          </p>
         </article>
 
-        <!-- Feature Card 3 -->
+        <!-- Feature 3 -->
         <article class="p-8 text-center transition-all transform bg-white shadow-lg rounded-2xl hover:shadow-2xl hover:scale-105">
-          <div class="flex items-center justify-center w-20 h-20 mx-auto mb-4 bg-teal-100 rounded-full" aria-hidden="true">
+          <div class="flex items-center justify-center w-20 h-20 mx-auto mb-4 bg-teal-100 rounded-full">
             <svg class="w-10 h-10 text-teal-600" fill="currentColor" viewBox="0 0 20 20">
               <path d="M2 5a2 2 0 012-2h7a2 2 0 012 2v4a2 2 0 01-2 2H9l-3 3v-3H4a2 2 0 01-2-2V5z"/>
               <path d="M15 7v2a4 4 0 01-4 4H9.828l-1.766 1.767c.28.149.599.233.938.233h2l3 3v-3h2a2 2 0 002-2V9a2 2 0 00-2-2h-1z"/>
             </svg>
           </div>
-          <h3 class="mb-3 text-2xl font-bold text-gray-800">24/7 Support</h3>
-          <p class="text-gray-600">Help is always available through our secure messaging platform.</p>
+          <h3 class="mb-3 text-2xl font-bold text-gray-800">We're always here</h3>
+          <p class="text-gray-600">
+            Chat anytime, day or night. When you need support, we've got you — no waiting, no appointments needed for messaging.
+          </p>
         </article>
       </div>
     </div>
   </section>
 
-  <!-- Crisis Support Banner -->
-  <section class="px-4 py-12 text-white bg-gradient-to-r from-green-500 to-blue-500"
-           aria-labelledby="crisis-heading"
-           role="complementary">
+  <!-- Crisis Banner -->
+  <section class="px-4 py-12 text-white bg-gradient-to-r from-green-500 to-blue-500">
     <div class="container mx-auto text-center">
-      <h2 id="crisis-heading" class="mb-3 text-3xl font-bold">
-        <span aria-hidden="true">🚨</span> In Crisis? We're Here 24/7
+      <h2 class="mb-3 text-3xl font-bold">
+        🚨 Having a really tough time right now?
       </h2>
+      <p class="mb-4 text-xl">We're here for you, 24/7. You don't have to face this alone.</p>
       <a href="tel:8884291234"
-         class="text-4xl font-extrabold transition rounded hover:text-yellow-300 focus:outline-none focus:ring-4 focus:ring-yellow-400 focus:ring-offset-2"
-         aria-label="Call crisis hotline at 888-429-1234">
-        <span aria-hidden="true">📞</span> 888-429-1234
+         class="text-4xl font-extrabold transition rounded hover:text-yellow-300">
+        📞 1-888-429-KARE
       </a>
-      <p class="mt-2 text-lg">You are valued. You matter. Help is here.</p>
+      <p class="mt-4 text-lg">Free, confidential, and someone's ready to listen right now.</p>
     </div>
   </section>
 </div>

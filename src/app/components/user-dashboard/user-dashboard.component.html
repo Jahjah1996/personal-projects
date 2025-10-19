@@ -1,19 +1,19 @@
 <div class="min-h-screen bg-gray-50">
- 
-
   <div class="container px-4 py-6 mx-auto sm:px-6 sm:py-8">
     <!-- Welcome Section -->
     <div class="p-6 mb-8 text-white shadow-xl sm:p-8 sm:mb-12 bg-gradient-to-br from-blue-400 via-cyan-400 to-teal-400 rounded-2xl">
-      <h2 class="mb-2 text-2xl font-bold sm:text-3xl">Welcome back, {{ userData?.fullName }}!</h2>
-      <p class="text-base opacity-90 sm:text-lg">How are you feeling today?</p>
+      <h2 class="mb-2 text-2xl font-bold sm:text-3xl">Hey {{ userData?.fullName }}, how's it going? 👋</h2>
+      <p class="text-base opacity-90 sm:text-lg">
+        Take a moment to check in with yourself. Remember, it's okay to not be okay — we're here for whatever you need.
+      </p>
       <div class="mt-4" *ngIf="latestMood">
-        <p class="text-sm opacity-80">Latest Mood Entry:</p>
+        <p class="text-sm opacity-80">Last time you checked in:</p>
         <p class="text-xl font-semibold sm:text-2xl">{{ latestMood.mood }} - {{ latestMood.date | date:'short' }}</p>
       </div>
     </div>
 
     <!-- Quick Actions -->
-    <div class="grid gap-4 mb-8 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    <div class="grid gap-4 mb-8 sm:gap-6 sm:grid-cols-2 lg:grid-cols-4">
       <!-- Mood Tracker -->
       <div (click)="navigateToMoodTracker()"
            class="p-5 transition-all transform bg-white shadow-md cursor-pointer rounded-xl hover:shadow-xl hover:scale-105 sm:p-6">
@@ -22,8 +22,20 @@
             <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM7 9a1 1 0 100-2 1 1 0 000 2zm7-1a1 1 0 11-2 0 1 1 0 012 0zm-.464 5.535a1 1 0 10-1.415-1.414 3 3 0 01-4.242 0 1 1 0 00-1.415 1.414 5 5 0 007.072 0z" clip-rule="evenodd"/>
           </svg>
         </div>
-        <h3 class="mb-1 text-lg font-semibold text-gray-800 sm:text-xl">Mood Tracker</h3>
-        <p class="text-sm text-gray-600 sm:text-base">Log how you're feeling today</p>
+        <h3 class="mb-1 text-lg font-semibold text-gray-800 sm:text-xl">Check in with yourself</h3>
+        <p class="text-sm text-gray-600 sm:text-base">How are you really feeling today?</p>
+      </div>
+
+      <!-- Community Forum -->
+      <div (click)="navigateToCommunity()"
+           class="p-5 transition-all transform bg-white shadow-md cursor-pointer rounded-xl hover:shadow-xl hover:scale-105 sm:p-6">
+        <div class="flex items-center justify-center w-10 h-10 mb-3 bg-pink-100 rounded-full sm:w-12 sm:h-12 sm:mb-4">
+          <svg class="w-5 h-5 text-pink-600 sm:w-6 sm:h-6" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-3a5.972 5.972 0 00-.75-2.906A3.005 3.005 0 0119 15v3h-3zM4.75 12.094A5.973 5.973 0 004 15v3H1v-3a3 3 0 013.75-2.906z"/>
+          </svg>
+        </div>
+        <h3 class="mb-1 text-lg font-semibold text-gray-800 sm:text-xl">Community space</h3>
+        <p class="text-sm text-gray-600 sm:text-base">Connect with others who get it</p>
       </div>
 
       <!-- Find a Counselor -->
@@ -34,8 +46,8 @@
             <path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z"/>
           </svg>
         </div>
-        <h3 class="mb-1 text-lg font-semibold text-gray-800 sm:text-xl">Find a Counselor</h3>
-        <p class="text-sm text-gray-600 sm:text-base">Connect with licensed professionals</p>
+        <h3 class="mb-1 text-lg font-semibold text-gray-800 sm:text-xl">Talk to someone</h3>
+        <p class="text-sm text-gray-600 sm:text-base">Find a professional who can help</p>
       </div>
 
       <!-- Resources -->
@@ -46,14 +58,16 @@
             <path d="M9 4.804A7.968 7.968 0 005.5 4c-1.255 0-2.443.29-3.5.804v10A7.969 7.969 0 015.5 14c1.669 0 3.218.51 4.5 1.385A7.962 7.962 0 0114.5 14c1.255 0 2.443.29 3.5.804v-10A7.968 7.968 0 0014.5 4c-1.255 0-2.443.29-3.5.804V12a1 1 0 11-2 0V4.804z"/>
           </svg>
         </div>
-        <h3 class="mb-1 text-lg font-semibold text-gray-800 sm:text-xl">Resources</h3>
-        <p class="text-sm text-gray-600 sm:text-base">Access helpful mental health resources</p>
+        <h3 class="mb-1 text-lg font-semibold text-gray-800 sm:text-xl">Tools & tips</h3>
+        <p class="text-sm text-gray-600 sm:text-base">Helpful stuff that actually works</p>
       </div>
     </div>
 
-    <!-- Mood History -->
+    <!-- Mood Journey -->
     <div class="p-5 bg-white shadow-md rounded-xl sm:p-6">
-      <h3 class="mb-4 text-xl font-semibold text-gray-800 sm:text-2xl">Your Mood Journey</h3>
+      <h3 class="mb-4 text-xl font-semibold text-gray-800 sm:text-2xl">Your mood journey 📊</h3>
+      <p class="mb-4 text-gray-600">Here's how you've been feeling lately. Tracking your moods can help you spot patterns and celebrate progress!</p>
+
       <div *ngIf="moodHistory.length > 0" class="space-y-3">
         <div *ngFor="let entry of moodHistory"
              class="flex flex-col justify-between p-4 space-y-2 rounded-lg bg-gray-50 sm:flex-row sm:items-center sm:space-y-0">
@@ -67,10 +81,24 @@
           <p class="text-sm italic text-gray-600 sm:text-base" *ngIf="entry.note">{{ entry.note }}</p>
         </div>
       </div>
-      <p *ngIf="moodHistory.length === 0" class="py-6 text-center text-gray-500 sm:py-8">
-        No mood entries yet. Start tracking your mood today!
+
+      <div *ngIf="moodHistory.length === 0" class="py-6 text-center sm:py-8">
+        <p class="mb-3 text-lg text-gray-600">You haven't tracked your mood yet!</p>
+        <p class="mb-4 text-gray-500">Keeping tabs on how you feel can really help. Want to start?</p>
+        <button (click)="navigateToMoodTracker()"
+                class="px-6 py-3 font-semibold text-white transition bg-purple-600 rounded-xl hover:bg-purple-700">
+          Let's do this
+        </button>
+      </div>
+    </div>
+
+    <!-- Encouragement Section -->
+    <div class="p-6 mt-8 border-2 border-teal-200 bg-teal-50 rounded-2xl">
+      <h3 class="mb-2 text-xl font-bold text-teal-900">💙 Quick reminder</h3>
+      <p class="text-teal-800">
+        Progress isn't always linear. Some days are harder than others, and that's totally okay.
+        You're doing better than you think, and we're proud of you for being here and taking care of yourself.
       </p>
     </div>
   </div>
 </div>
-
