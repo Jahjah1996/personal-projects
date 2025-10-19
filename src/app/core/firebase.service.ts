@@ -192,6 +192,8 @@ export class FirebaseService {
         type: messageData.type || 'text'
       };
 
+      console.log('Sending message:', message);
+
       await this.firestore.collection('messages').add(message);
       console.log('Message sent successfully');
     } catch (error) {
@@ -205,28 +207,129 @@ export class FirebaseService {
    */
   getChatMessages(userId1: string, userId2: string): Observable<ChatMessage[]> {
     return this.firestore.collection('messages', ref =>
-      ref
-        .where('senderId', 'in', [userId1, userId2])
-        .where('receiverId', 'in', [userId1, userId2])
-        .orderBy('timestamp', 'asc')
-    ).snapshotChanges().pipe(
-      map(actions =>
-        actions.map(a => ({
-          id: a.payload.doc.id,
-          ...(a.payload.doc.data() as ChatMessage)
-        }))
-      )
+      ref.orderBy('timestamp', 'asc')
+    ).valueChanges({ idField: 'id' }).pipe(
+      map(messages => {
+        return (messages as any[])
+          .filter(msg =>
+            (msg.senderId === userId1 && msg.receiverId === userId2) ||
+            (msg.senderId === userId2 && msg.receiverId === userId1)
+          )
+          .sort((a, b) => {
+            const timeA = a.timestamp instanceof Date ? a.timestamp.getTime() : (a.timestamp?.toDate?.()?.getTime?.() || 0);
+            const timeB = b.timestamp instanceof Date ? b.timestamp.getTime() : (b.timestamp?.toDate?.()?.getTime?.() || 0);
+            return timeA - timeB;
+          });
+      })
     );
   }
 
   /**
-   * Get a professional by ID
+   * Get unread message count between two users
+   */
+  getUnreadMessageCount(currentUserId: string, otherUserId: string): Observable<number> {
+    return this.firestore.collection('messages', ref =>
+      ref
+        .where('receiverId', '==', currentUserId)
+        .where('senderId', '==', otherUserId)
+        .where('isRead', '==', false)
+    ).snapshotChanges().pipe(
+      map(actions => actions.length)
+    );
+  }
+
+  /**
+   * Mark specific conversation messages as read
+   */
+  async markMessagesAsRead(currentUserId: string, otherUserId: string): Promise<void> {
+    try {
+      const batch = this.firestore.firestore.batch();
+
+      const snapshot = await this.firestore.collection('messages', ref =>
+        ref
+          .where('receiverId', '==', currentUserId)
+          .where('senderId', '==', otherUserId)
+          .where('isRead', '==', false)
+      ).get().toPromise();
+
+      if (!snapshot || snapshot.empty) {
+        console.log('No unread messages to mark');
+        return;
+      }
+
+      snapshot.docs.forEach(doc => {
+        batch.update(doc.ref, { isRead: true });
+      });
+
+      await batch.commit();
+      console.log(`Marked ${snapshot.size} messages as read`);
+    } catch (error) {
+      console.error('Error marking messages as read:', error);
+    }
+  }
+
+  /**
+   * Get list of active chat users for current user
+   */
+  getActiveChatUsers(currentUserId: string): Observable<any[]> {
+    return this.firestore.collection('messages', ref =>
+      ref.orderBy('timestamp', 'desc')
+    ).valueChanges({ idField: 'id' }).pipe(
+      map(messages => {
+        const usersMap = new Map<string, any>();
+
+        (messages as any[]).forEach(msg => {
+          const otherUserId = msg.senderId === currentUserId ? msg.receiverId : msg.senderId;
+
+          if (!usersMap.has(otherUserId)) {
+            usersMap.set(otherUserId, {
+              userId: otherUserId,
+              lastMessage: msg,
+              lastTimestamp: msg.timestamp instanceof Date
+                ? msg.timestamp.getTime()
+                : (msg.timestamp?.toDate?.()?.getTime?.() || 0),
+              unreadCount: 0
+            });
+          }
+
+          if (msg.receiverId === currentUserId && msg.senderId === otherUserId && !msg.isRead) {
+            const user = usersMap.get(otherUserId);
+            if (user) {
+              user.unreadCount++;
+            }
+          }
+        });
+
+        return Array.from(usersMap.values())
+          .sort((a, b) => b.lastTimestamp - a.lastTimestamp);
+      })
+    );
+  }
+
+  /**
+   * Get user info by ID
+   */
+  async getUserById(userId: string): Promise<any> {
+    try {
+      const doc = await this.firestore.collection('users').doc(userId).get().toPromise();
+      if (doc?.exists) {
+        return { id: doc.id, ...(doc.data() as any) };
+      }
+      return null;
+    } catch (error) {
+      console.error('Error fetching user:', error);
+      return null;
+    }
+  }
+
+  /**
+   * Get professional user by ID
    */
   async getProfessionalById(professionalId: string): Promise<any> {
     try {
       const doc = await this.firestore.collection('users').doc(professionalId).get().toPromise();
       if (doc?.exists) {
-        return doc.data();
+        return { id: doc.id, ...(doc.data() as any) };
       }
       return null;
     } catch (error) {
@@ -236,7 +339,7 @@ export class FirebaseService {
   }
 
   /**
-   * Send ICE candidate for WebRTC
+   * Send ICE candidate for WebRTC peer connection
    */
   async sendIceCandidate(
     senderId: string,
@@ -244,40 +347,37 @@ export class FirebaseService {
     candidate: RTCIceCandidate
   ): Promise<void> {
     try {
-      await this.firestore.collection('ice_candidates').add({
+      const iceData = {
         senderId,
         receiverId,
-        candidate: candidate.candidate,
-        sdpMLineIndex: candidate.sdpMLineIndex,
-        sdpMid: candidate.sdpMid,
+        candidate: {
+          candidate: candidate.candidate,
+          sdpMLineIndex: candidate.sdpMLineIndex,
+          sdpMid: candidate.sdpMid
+        },
         timestamp: new Date()
-      });
+      };
+
+      console.log('Sending ICE candidate:', iceData);
+
+      await this.firestore.collection('ice-candidates').add(iceData);
+      console.log('ICE candidate sent successfully');
     } catch (error) {
       console.error('Error sending ICE candidate:', error);
+      throw new Error('Failed to send ICE candidate');
     }
   }
 
   /**
-   * Mark messages as read
+   * Get ICE candidates for WebRTC connection
    */
-  async markMessagesAsRead(userId: string, otherUserId: string): Promise<void> {
-    try {
-      const batch = this.firestore.firestore.batch();
-      const querySnapshot = await this.firestore.collection('messages', ref =>
-        ref
-          .where('senderId', '==', otherUserId)
-          .where('receiverId', '==', userId)
-          .where('isRead', '==', false)
-      ).get().toPromise();
-
-      querySnapshot?.docs.forEach(doc => {
-        batch.update(doc.ref, { isRead: true });
-      });
-
-      await batch.commit();
-    } catch (error) {
-      console.error('Error marking messages as read:', error);
-    }
+  getIceCandidates(senderId: string, receiverId: string): Observable<any[]> {
+    return this.firestore.collection('ice-candidates', ref =>
+      ref
+        .where('receiverId', '==', receiverId)
+        .where('senderId', '==', senderId)
+        .orderBy('timestamp', 'asc')
+    ).valueChanges({ idField: 'id' });
   }
 
   // ==================== ADMIN METHODS ====================

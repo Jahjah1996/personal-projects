@@ -24,6 +24,7 @@ export class ChatSessionComponent implements OnInit, AfterViewChecked, OnDestroy
   isSending = false;
   private shouldScroll = false;
   private messagesSubscription?: Subscription;
+  private iceCandidatesSubscription?: Subscription;
 
   // Video call properties
   isVideoCallActive = false;
@@ -33,6 +34,7 @@ export class ChatSessionComponent implements OnInit, AfterViewChecked, OnDestroy
   peerConnection?: RTCPeerConnection;
   isAudioMuted = false;
   isVideoMuted = false;
+  private isInitiator = false;
 
   constructor(
     private fb: FormBuilder,
@@ -80,6 +82,7 @@ export class ChatSessionComponent implements OnInit, AfterViewChecked, OnDestroy
 
   ngOnDestroy(): void {
     this.messagesSubscription?.unsubscribe();
+    this.iceCandidatesSubscription?.unsubscribe();
     this.endVideoCall();
   }
 
@@ -113,6 +116,8 @@ export class ChatSessionComponent implements OnInit, AfterViewChecked, OnDestroy
 
   async requestVideoCall(): Promise<void> {
     try {
+      this.isInitiator = true;
+
       // Send video call request message
       await this.firebaseService.sendMessage({
         senderId: this.currentUserId,
@@ -133,6 +138,8 @@ export class ChatSessionComponent implements OnInit, AfterViewChecked, OnDestroy
 
   async acceptVideoCall(): Promise<void> {
     try {
+      this.isInitiator = false;
+
       await this.startVideoCall();
 
       // Send acceptance message
@@ -164,6 +171,9 @@ export class ChatSessionComponent implements OnInit, AfterViewChecked, OnDestroy
 
       // Initialize peer connection
       this.initializePeerConnection();
+
+      // Subscribe to incoming ICE candidates
+      this.subscribeToIceCandidates();
 
       this.isVideoCallActive = true;
       this.isVideoCallRequested = false;
@@ -204,9 +214,46 @@ export class ChatSessionComponent implements OnInit, AfterViewChecked, OnDestroy
           this.currentUserId,
           this.professionalId,
           event.candidate
-        ).catch(error => console.error('Error sending ICE candidate:', error));
+        ).catch((error: any) => console.error('Error sending ICE candidate:', error));
       }
     };
+
+    // Handle connection state changes
+    this.peerConnection.onconnectionstatechange = () => {
+      console.log('Connection state:', this.peerConnection?.connectionState);
+
+      if (this.peerConnection?.connectionState === 'failed') {
+        console.error('Peer connection failed');
+        this.endVideoCall();
+      }
+    };
+  }
+
+  private subscribeToIceCandidates(): void {
+    this.iceCandidatesSubscription = this.firebaseService
+      .getIceCandidates(this.professionalId, this.currentUserId)
+      .subscribe(
+        (candidates: any[]) => {
+          candidates.forEach(iceCandidateData => {
+            if (this.peerConnection && iceCandidateData.candidate) {
+              try {
+                const iceCandidate = new RTCIceCandidate({
+                  candidate: iceCandidateData.candidate.candidate,
+                  sdpMLineIndex: iceCandidateData.candidate.sdpMLineIndex,
+                  sdpMid: iceCandidateData.candidate.sdpMid
+                });
+
+                this.peerConnection.addIceCandidate(iceCandidate);
+              } catch (error) {
+                console.error('Error adding ICE candidate:', error);
+              }
+            }
+          });
+        },
+        (error) => {
+          console.error('Error receiving ICE candidates:', error);
+        }
+      );
   }
 
   toggleAudio(): void {
@@ -245,6 +292,9 @@ export class ChatSessionComponent implements OnInit, AfterViewChecked, OnDestroy
       this.remoteVideo.nativeElement.srcObject = null;
     }
 
+    // Unsubscribe from ICE candidates
+    this.iceCandidatesSubscription?.unsubscribe();
+
     // Send end call message
     if (this.isVideoCallActive) {
       try {
@@ -266,6 +316,7 @@ export class ChatSessionComponent implements OnInit, AfterViewChecked, OnDestroy
     this.localStream = undefined;
     this.remoteStream = undefined;
     this.peerConnection = undefined;
+    this.isInitiator = false;
   }
 
   private checkForVideoCallRequests(messages: any[]): void {

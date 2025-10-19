@@ -44,7 +44,9 @@ export class ProfessionalDashboardComponent implements OnInit, OnDestroy {
   chatMessages: any[] = [];
   messageForm!: FormGroup;
   isSending = false;
+
   private messagesSubscription?: Subscription;
+  private activeChatUsersSubscription?: Subscription;
 
   // Profile form data
   profileForm = {
@@ -94,10 +96,12 @@ export class ProfessionalDashboardComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.messagesSubscription?.unsubscribe();
+    this.activeChatUsersSubscription?.unsubscribe();
   }
 
   async loadProfessionalData(): Promise<void> {
     try {
+      console.log('Loading professional data...');
       this.userData = await this.authService.getUserData();
 
       if (!this.userData) {
@@ -146,7 +150,7 @@ export class ProfessionalDashboardComponent implements OnInit, OnDestroy {
       await this.loadActiveSessions();
       await this.loadRecentActivity();
 
-      console.log('Professional data loaded:', this.userData);
+      console.log('Professional data loaded:', this.userData.fullName);
     } catch (error) {
       console.error('Error loading professional data:', error);
     }
@@ -219,7 +223,8 @@ export class ProfessionalDashboardComponent implements OnInit, OnDestroy {
       // Get recent messages
       const messagesSnapshot = await this.firestore
         .collection('messages', ref =>
-          ref.where('receiverId', '==', professionalId)
+          ref
+            .where('receiverId', '==', professionalId)
             .orderBy('timestamp', 'desc')
             .limit(100)
         )
@@ -234,11 +239,11 @@ export class ProfessionalDashboardComponent implements OnInit, OnDestroy {
 
         if (!sessionsMap.has(userId)) {
           sessionsMap.set(userId, {
-            id: doc.id,
+            id: userId,
             userId: userId,
             userName: `Client #${index + 1}`,
             clientNumber: index + 1,
-            lastMessage: data.timestamp?.toDate() || new Date(),
+            lastMessage: data.timestamp?.toDate?.() || new Date(),
             unreadCount: 0,
             messages: []
           });
@@ -282,7 +287,7 @@ export class ProfessionalDashboardComponent implements OnInit, OnDestroy {
           description: data.type === 'video-call-request'
             ? 'Video call requested by client'
             : `New message from Client #${index + 1}`,
-          timestamp: data.timestamp?.toDate() || new Date()
+          timestamp: data.timestamp?.toDate?.() || new Date()
         };
       }) || [];
 
@@ -295,8 +300,12 @@ export class ProfessionalDashboardComponent implements OnInit, OnDestroy {
   // ==================== CHAT METHODS ====================
 
   async openChatSession(session: ChatSession): Promise<void> {
+    console.log('Opening chat session with:', session.userId);
+
     this.selectedChatSession = session;
     this.showChatModal = true;
+
+    // Load chat messages
     await this.loadChatMessages(session.userId);
 
     // Mark messages as read
@@ -310,10 +319,14 @@ export class ProfessionalDashboardComponent implements OnInit, OnDestroy {
 
   async loadChatMessages(clientId: string): Promise<void> {
     try {
+      console.log('Loading chat messages with client:', clientId);
+
       // Subscribe to real-time messages
       this.messagesSubscription = this.firebaseService.getChatMessages(clientId, this.userData.uid)
         .subscribe((messages: any[]) => {
+          console.log('Messages loaded:', messages.length);
           this.chatMessages = messages;
+
           // Auto-scroll to bottom
           setTimeout(() => this.scrollToBottom(), 100);
         });
@@ -331,6 +344,8 @@ export class ProfessionalDashboardComponent implements OnInit, OnDestroy {
     const messageText = this.messageForm.get('message')?.value;
 
     try {
+      console.log('Sending message to:', this.selectedChatSession.userId);
+
       await this.firebaseService.sendMessage({
         senderId: this.userData.uid,
         receiverId: this.selectedChatSession.userId,
@@ -373,14 +388,19 @@ export class ProfessionalDashboardComponent implements OnInit, OnDestroy {
   }
 
   getTimeAgo(timestamp: any): string {
-    const now = new Date();
-    const messageDate = timestamp?.toDate ? timestamp.toDate() : new Date(timestamp);
-    const seconds = Math.floor((now.getTime() - messageDate.getTime()) / 1000);
+    try {
+      const now = new Date();
+      const messageDate = timestamp?.toDate ? timestamp.toDate() : new Date(timestamp);
+      const seconds = Math.floor((now.getTime() - messageDate.getTime()) / 1000);
 
-    if (seconds < 60) return 'just now';
-    if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
-    if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
-    return messageDate.toLocaleDateString();
+      if (seconds < 60) return 'just now';
+      if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+      if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
+      return messageDate.toLocaleDateString();
+    } catch (error) {
+      console.error('Error formatting timestamp:', error);
+      return 'recently';
+    }
   }
 
   // ==================== NAVIGATION & MODALS ====================
