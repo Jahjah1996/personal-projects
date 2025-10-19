@@ -1,6 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+// Updated login-user.component.ts with voice dictation support
+
+import { Component, OnInit, ViewChild, ElementRef } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
+import { VoiceAssistantService } from '../../core/voice-assistant.service';
 
 @Component({
   selector: 'app-login-user',
@@ -8,6 +11,9 @@ import { AuthService } from '../../core/auth.service';
   styleUrls: ['./login-user.component.css']
 })
 export class LoginUserComponent implements OnInit {
+  @ViewChild('emailInput') emailInput!: ElementRef<HTMLInputElement>;
+  @ViewChild('passwordInput') passwordInput!: ElementRef<HTMLInputElement>;
+
   email = '';
   password = '';
   errorMessage = '';
@@ -15,12 +21,33 @@ export class LoginUserComponent implements OnInit {
 
   constructor(
     private auth: AuthService,
-    private router: Router
+    private router: Router,
+    private voiceAssistant: VoiceAssistantService
   ) {}
 
   ngOnInit(): void {
-    // Prefetch user data cache to speed up dashboard loading
+    // Prefetch user data cache
     this.auth.prefetchUserData().catch(() => {});
+  }
+
+  // NEW: Start voice dictation for email field
+  startEmailDictation(): void {
+    if (this.emailInput) {
+      this.voiceAssistant.startDictationForInput(
+        this.emailInput.nativeElement,
+        'email address'
+      );
+    }
+  }
+
+  // NEW: Start voice dictation for password field
+  startPasswordDictation(): void {
+    if (this.passwordInput) {
+      this.voiceAssistant.startDictationForInput(
+        this.passwordInput.nativeElement,
+        'password'
+      );
+    }
   }
 
   async onSubmit(): Promise<void> {
@@ -30,30 +57,23 @@ export class LoginUserComponent implements OnInit {
     this.isLoading = true;
 
     try {
-      // Start login process
       const loginPromise = this.auth.login(this.email, this.password);
-
-      // Optimistically navigate after a short delay
       const timeoutPromise = new Promise(resolve => setTimeout(resolve, 100));
 
-      // Wait for either login or timeout
       const userData = await Promise.race([
         loginPromise,
         timeoutPromise.then(() => null)
       ]);
 
-      // If we got user data immediately, use it
       if (userData) {
         this.handleSuccessfulLogin(userData);
       } else {
-        // Otherwise wait for the login to complete
         const finalUserData = await loginPromise;
         this.handleSuccessfulLogin(finalUserData);
       }
     } catch (err: any) {
       this.isLoading = false;
 
-      // User-friendly error messages
       if (err.code === 'auth/user-not-found') {
         this.errorMessage = 'No account found with this email address.';
       } else if (err.code === 'auth/wrong-password') {
@@ -63,8 +83,11 @@ export class LoginUserComponent implements OnInit {
       } else if (err.code === 'auth/too-many-requests') {
         this.errorMessage = 'Too many failed attempts. Please try again later.';
       } else {
-        this.errorMessage = err.message || 'Login failed. Please check your credentials and try again.';
+        this.errorMessage = err.message || 'Login failed. Please try again.';
       }
+
+      // Announce error via voice
+      this.voiceAssistant.speak(this.errorMessage);
     }
   }
 
@@ -75,7 +98,9 @@ export class LoginUserComponent implements OnInit {
       return;
     }
 
-    // Navigate based on role
+    // Announce success
+    this.voiceAssistant.speak('Login successful. Redirecting to dashboard.');
+
     switch (userData.role) {
       case 'user':
         this.router.navigate(['/user-dashboard']);
@@ -85,7 +110,8 @@ export class LoginUserComponent implements OnInit {
           this.router.navigate(['/professional-dashboard']);
         } else {
           this.auth.logout();
-          this.errorMessage = 'Your account is pending verification. Please wait for admin approval.';
+          this.errorMessage = 'Your account is pending verification.';
+          this.voiceAssistant.speak(this.errorMessage);
           this.isLoading = false;
         }
         break;

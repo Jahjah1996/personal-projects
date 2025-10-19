@@ -14,6 +14,10 @@ export class VoiceAssistantService {
   private recognition: any = null;
   private currentRoute = '';
 
+  // NEW: Track current form input being dictated to
+  private activeInputElement: HTMLInputElement | HTMLTextAreaElement | null = null;
+  private isDictationMode = false;
+
   constructor(
     private router: Router,
     private authService: AuthService
@@ -21,8 +25,6 @@ export class VoiceAssistantService {
     // Initialize speech synthesis
     if ('speechSynthesis' in window) {
       this.synth = window.speechSynthesis;
-
-      // Load voices when available
       if (this.synth) {
         this.synth.onvoiceschanged = () => {
           console.log('Voices loaded:', this.synth?.getVoices().length);
@@ -41,7 +43,13 @@ export class VoiceAssistantService {
       this.recognition.onresult = (event: any) => {
         const transcript = event.results[0][0].transcript.toLowerCase();
         console.log('Voice command:', transcript);
-        this.handleVoiceCommand(transcript);
+
+        // NEW: Handle dictation mode differently
+        if (this.isDictationMode && this.activeInputElement) {
+          this.handleDictation(transcript);
+        } else {
+          this.handleVoiceCommand(transcript);
+        }
       };
 
       this.recognition.onerror = (event: any) => {
@@ -52,7 +60,7 @@ export class VoiceAssistantService {
       };
 
       this.recognition.onend = () => {
-        if (this.isActiveSubject.value) {
+        if (this.isActiveSubject.value && !this.isDictationMode) {
           setTimeout(() => {
             try {
               this.recognition.start();
@@ -70,16 +78,183 @@ export class VoiceAssistantService {
     });
   }
 
+  // NEW: Start dictation for a specific input field
+  startDictationForInput(inputElement: HTMLInputElement | HTMLTextAreaElement, fieldLabel: string): void {
+    this.activeInputElement = inputElement;
+    this.isDictationMode = true;
+
+    // Stop normal recognition if running
+    if (this.recognition) {
+      try {
+        this.recognition.stop();
+      } catch (error) {
+        console.log('Recognition already stopped');
+      }
+    }
+
+    this.speak(`Listening for ${fieldLabel}. Speak now.`);
+
+    setTimeout(() => {
+      if (this.recognition) {
+        try {
+          this.recognition.start();
+        } catch (error) {
+          console.error('Error starting dictation:', error);
+        }
+      }
+    }, 1500);
+  }
+
+  // NEW: Handle dictation input
+  private handleDictation(transcript: string): void {
+    if (!this.activeInputElement) return;
+
+    // Clean up the transcript
+    let processedText = transcript.trim();
+
+    // Handle special commands during dictation
+    if (processedText.includes('delete') || processedText.includes('clear')) {
+      this.activeInputElement.value = '';
+      this.speak('Cleared');
+      this.stopDictation();
+      return;
+    }
+
+    if (processedText.includes('done') || processedText.includes('finish')) {
+      this.speak('Done');
+      this.stopDictation();
+      return;
+    }
+
+    // Convert common speech patterns to proper text
+    processedText = this.convertSpeechToText(processedText);
+
+    // Set the input value
+    this.activeInputElement.value = processedText;
+
+    // Trigger input event for Angular forms
+    const event = new Event('input', { bubbles: true });
+    this.activeInputElement.dispatchEvent(event);
+
+    this.speak('Got it. Say done when finished, or continue speaking to replace.');
+
+    // Keep listening for more input
+    setTimeout(() => {
+      if (this.isDictationMode && this.recognition) {
+        try {
+          this.recognition.start();
+        } catch (error) {
+          console.error('Error restarting dictation:', error);
+        }
+      }
+    }, 2000);
+  }
+
+  // NEW: Convert speech patterns to proper text format
+  private convertSpeechToText(text: string): string {
+    let result = text;
+
+    // Email formatting
+    result = result.replace(/\sat\s/gi, '@');
+    result = result.replace(/\sdot\s/gi, '.');
+    result = result.replace(/\shyphen\s/gi, '-');
+    result = result.replace(/\sunderscore\s/gi, '_');
+
+    // Phone number formatting
+    result = result.replace(/\sdash\s/gi, '-');
+
+    // Capitalize first letter of sentences
+    result = result.charAt(0).toUpperCase() + result.slice(1);
+
+    // Remove spaces around @ and dots for emails
+    result = result.replace(/\s*@\s*/g, '@');
+    result = result.replace(/(\w)\s*\.\s*(\w)/g, '$1.$2');
+
+    return result;
+  }
+
+  // NEW: Stop dictation mode
+  stopDictation(): void {
+    this.isDictationMode = false;
+    this.activeInputElement = null;
+
+    if (this.recognition) {
+      try {
+        this.recognition.stop();
+      } catch (error) {
+        console.log('Recognition already stopped');
+      }
+    }
+
+    // Resume normal voice assistant if still active
+    if (this.isActiveSubject.value) {
+      setTimeout(() => this.startListening(), 1000);
+    }
+  }
+
+  // NEW: Read form field labels
+  readFormFields(): void {
+    const inputs = document.querySelectorAll('input, textarea, select');
+    const labels: string[] = [];
+
+    inputs.forEach(input => {
+      const label = this.getInputLabel(input as HTMLInputElement);
+      if (label) {
+        labels.push(label);
+      }
+    });
+
+    if (labels.length > 0) {
+      const message = `This form has the following fields: ${labels.join(', ')}. Say "fill" followed by the field name to dictate text into it.`;
+      this.speak(message);
+    } else {
+      this.speak('No form fields found on this page.');
+    }
+  }
+
+  // NEW: Get label for an input element
+  private getInputLabel(input: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement): string {
+    // Try to find associated label
+    const id = input.id;
+    if (id) {
+      const label = document.querySelector(`label[for="${id}"]`);
+      if (label) {
+        return label.textContent?.trim().replace('*', '').replace(':', '').toLowerCase() || '';
+      }
+    }
+
+    // Try aria-label
+    const ariaLabel = input.getAttribute('aria-label');
+    if (ariaLabel) {
+      return ariaLabel.toLowerCase();
+    }
+
+    // Try placeholder
+    const placeholder = input.getAttribute('placeholder');
+    if (placeholder) {
+      return placeholder.toLowerCase();
+    }
+
+    // Try name attribute
+    const name = input.getAttribute('name');
+    if (name) {
+      return name.replace(/([A-Z])/g, ' $1').trim().toLowerCase();
+    }
+
+    return '';
+  }
+
   toggle(): void {
     const newState = !this.isActiveSubject.value;
     this.isActiveSubject.next(newState);
 
     if (newState) {
-      this.speak('Voice assistant activated.');
+      this.speak('Voice assistant activated. Say "help" for available commands, or "read form" to hear form fields.');
       this.startListening();
     } else {
       this.speak('Voice assistant deactivated.');
       this.stopListening();
+      this.stopDictation();
     }
   }
 
@@ -87,6 +262,7 @@ export class VoiceAssistantService {
     if (this.isActiveSubject.value) {
       this.isActiveSubject.next(false);
       this.stopListening();
+      this.stopDictation();
       if (this.synth) {
         this.synth.cancel();
       }
@@ -95,30 +271,20 @@ export class VoiceAssistantService {
 
   speak(text: string): void {
     if (!this.synth) return;
-
-    // Cancel any ongoing speech
     this.synth.cancel();
 
     const utterance = new SpeechSynthesisUtterance(text);
-
-    // Get available voices and select a more natural one
     const voices = this.synth.getVoices();
-
-    // Prefer natural-sounding voices
     const preferredVoice = voices.find(voice =>
       voice.name.includes('Google UK English Female') ||
       voice.name.includes('Samantha') ||
-      voice.name.includes('Microsoft Zira') ||
-      voice.name.includes('Female') ||
-      voice.name.includes('Natural')
+      voice.name.includes('Female')
     );
 
     if (preferredVoice) {
       utterance.voice = preferredVoice;
-      console.log('Using voice:', preferredVoice.name);
     }
 
-    // Adjusted for more natural speech
     utterance.rate = 0.95;
     utterance.pitch = 1.1;
     utterance.volume = 1;
@@ -151,16 +317,31 @@ export class VoiceAssistantService {
   }
 
   private async handleVoiceCommand(command: string): Promise<void> {
-    // Check if user is logged in
     const isLoggedIn = !!this.authService.currentUser;
 
-    // Public routes - no auth required
+    // NEW: Handle form filling commands
+    if (command.includes('fill') || command.includes('dictate')) {
+      const fieldName = command.replace(/fill|dictate/gi, '').trim();
+      this.handleFillCommand(fieldName);
+      return;
+    }
+
+    if (command.includes('read form') || command.includes('list fields')) {
+      this.readFormFields();
+      return;
+    }
+
+    if (command.includes('help')) {
+      this.speak('Available commands: Register, Login, Dashboard, Resources, Crisis Help, Community, Find Counselor, Mood Tracker, Read Form to hear form fields, Fill followed by field name to dictate text, Home, or Stop to turn off voice assistant.');
+      return;
+    }
+
+    // Original commands...
     if (command.includes('user register') || command.includes('sign up')) {
       this.speak('Navigating to user registration.');
       this.router.navigate(['/register-user']);
       return;
     }
-
 
     if (command.includes('user login') || command.includes('sign in')) {
       this.speak('Navigating to login page.');
@@ -180,13 +361,13 @@ export class VoiceAssistantService {
       return;
     }
 
-    if (command.includes('professional registration') || command.includes('professional sign up')) {
+    if (command.includes('professional registration') || command.includes('professional sign in')) {
       this.speak('Navigating to professional registration.');
       this.router.navigate(['/register-professional']);
       return;
     }
 
- if (command.includes('professional login') || command.includes('professional sign in'))  {
+    if (command.includes('professional login') || command.includes('professional sign in')) {
       this.speak('Navigating to professional login.');
       this.router.navigate(['/login-professional']);
       return;
@@ -198,16 +379,16 @@ export class VoiceAssistantService {
       return;
     }
 
-    if (command.includes('pause') || command.includes('quiet') || command.includes('pause')) {
+    if (command.includes('pause') || command.includes('quiet') || command.includes('stop')) {
       this.speak('Pausing voice assistant.');
       setTimeout(() => this.turnOff(), 1000);
       return;
     }
 
-    // Protected routes - auth required
+    // Protected routes
     if (command.includes('dashboard')) {
       if (!isLoggedIn) {
-        this.speak('You need to log in first to access the dashboard. Say login to go to the login page.');
+        this.speak('You need to log in first to access the dashboard.');
         return;
       }
       this.speak('Navigating to dashboard.');
@@ -217,7 +398,7 @@ export class VoiceAssistantService {
 
     if (command.includes('resource') || command.includes('help')) {
       if (!isLoggedIn) {
-        this.speak('You need to log in first to access resources. Say login to go to the login page.');
+        this.speak('You need to log in first to access resources.');
         return;
       }
       this.speak('Navigating to mental health resources.');
@@ -227,7 +408,7 @@ export class VoiceAssistantService {
 
     if (command.includes('community') || command.includes('forum')) {
       if (!isLoggedIn) {
-        this.speak('You need to log in first to access the community forum. Say login to go to the login page.');
+        this.speak('You need to log in first to access the community forum.');
         return;
       }
       this.speak('Navigating to community forum.');
@@ -235,9 +416,9 @@ export class VoiceAssistantService {
       return;
     }
 
-    if (command.includes('search') || command.includes('find counselor') || command.includes('find professional')) {
+    if (command.includes('search') || command.includes('find counselor')) {
       if (!isLoggedIn) {
-        this.speak('You need to log in first to find a counselor. Say login to go to the login page.');
+        this.speak('You need to log in first to find a counselor.');
         return;
       }
       this.speak('Navigating to find a counselor.');
@@ -247,7 +428,7 @@ export class VoiceAssistantService {
 
     if (command.includes('mood') || command.includes('tracker')) {
       if (!isLoggedIn) {
-        this.speak('You need to log in first to access the mood tracker. Say login to go to the login page.');
+        this.speak('You need to log in first to access the mood tracker.');
         return;
       }
       this.speak('Navigating to mood tracker.');
@@ -255,21 +436,39 @@ export class VoiceAssistantService {
       return;
     }
 
-    // Default response
-   this.speak('Available commands: Register, Login, Dashboard, Resources, Crisis Help, Community, Find Counselor, Mood Tracker, Home, Read to hear the page content, or Stop to turn off voice assistant.');
+    this.speak('Command not recognized. Say help for available commands.');
+  }
+
+  // NEW: Handle fill field command
+  private handleFillCommand(fieldName: string): void {
+    const inputs = document.querySelectorAll('input, textarea');
+    let targetInput: HTMLInputElement | HTMLTextAreaElement | null = null;
+
+    // Find matching input
+    inputs.forEach(input => {
+      const label = this.getInputLabel(input as HTMLInputElement);
+      if (label.includes(fieldName) || fieldName.includes(label)) {
+        targetInput = input as HTMLInputElement | HTMLTextAreaElement;
+      }
+    });
+
+    if (targetInput) {
+      const label = this.getInputLabel(targetInput);
+      this.startDictationForInput(targetInput, label || 'field');
+    } else {
+      this.speak(`Could not find field matching ${fieldName}. Say "read form" to hear available fields.`);
+    }
   }
 
   private async navigateToDashboard(): Promise<void> {
     try {
       const userData = await this.authService.getUserData();
-
       if (!userData) {
-        this.speak('Unable to determine your account type. Please log in again.');
+        this.speak('Unable to determine your account type.');
         this.router.navigate(['/login-user']);
         return;
       }
 
-      // Navigate based on user role
       if (userData.role === 'professional') {
         this.router.navigate(['/professional-dashboard']);
       } else if (userData.role === 'admin') {
@@ -278,55 +477,48 @@ export class VoiceAssistantService {
         this.router.navigate(['/user-dashboard']);
       }
     } catch (error) {
-      console.error('Error navigating to dashboard:', error);
-      this.speak('Unable to access dashboard. Please log in again.');
+      this.speak('Unable to access dashboard.');
       this.router.navigate(['/login-user']);
     }
   }
 
   private readCrisisInfo(): void {
-    const info = 'National Suicide Prevention Lifeline: 1-888-429-5273. Available 24 hours, 7 days a week. Free and confidential support. Lifeline Jamaica: 1-888-639-5433. Crisis intervention and emotional support available at any time.';
+    const info = 'National Suicide Prevention Lifeline: 1-888-429-5273. Available 24 hours, 7 days a week.';
     this.speak(info);
   }
 
   private readPageContent(): void {
-    // Get main text content from the page
     const mainContent = document.querySelector('main');
-
     if (!mainContent) {
       this.speak('Unable to read page content.');
       return;
     }
 
-    // Extract readable text from headings and paragraphs
     const headings = Array.from(mainContent.querySelectorAll('h1, h2, h3'));
     const paragraphs = Array.from(mainContent.querySelectorAll('p'));
 
     let contentToRead = '';
 
-    // Read main heading
     if (headings.length > 0) {
       const mainHeading = (headings[0] as HTMLElement).innerText;
       contentToRead += mainHeading + '. ';
     }
 
-    // Read first few paragraphs
     paragraphs.slice(0, 3).forEach(p => {
       const text = (p as HTMLElement).innerText.trim();
-      if (text && text.length > 10 && !text.includes('©')) {
+      if (text && text.length > 10) {
         contentToRead += text + '. ';
       }
     });
 
-    // Limit length for better user experience
     if (contentToRead.length > 600) {
-      contentToRead = contentToRead.substring(0, 600) + '... To hear more, say read again.';
+      contentToRead = contentToRead.substring(0, 600) + '...';
     }
 
     if (contentToRead.trim()) {
       this.speak(contentToRead);
     } else {
-      this.speak('No content available to read on this page.');
+      this.speak('No content available to read.');
     }
   }
 
@@ -335,15 +527,13 @@ export class VoiceAssistantService {
     let announcement = '';
 
     if (route === '/' || route === '') {
-      announcement = 'Welcome to Silent Signals Jamaica. Mental health support is just a click away. Press V to activate voice assistant.';
+      announcement = 'Welcome to Silent Signals Jamaica. Press V to activate voice assistant.';
+    } else if (route.includes('login')) {
+      announcement = 'Login page loaded. Say "read form" to hear form fields, or "fill" followed by a field name to dictate text.';
+    } else if (route.includes('register')) {
+      announcement = 'Registration page loaded. Say "read form" to hear form fields, or "fill" followed by a field name to dictate text.';
     } else if (route.includes('dashboard')) {
-      announcement = 'Dashboard page loaded. Press V to activate voice assistant for navigation help.';
-    } else if (route.includes('mood-tracker')) {
-      announcement = 'Mood tracker page loaded. Track how you are feeling today.';
-    } else if (route.includes('resources')) {
-      announcement = 'Mental health resources page loaded. Explore helpful tools and information.';
-    } else if (route.includes('community')) {
-      announcement = 'Community forum page loaded. Connect with others who understand.';
+      announcement = 'Dashboard page loaded. Press V to activate voice assistant.';
     } else {
       announcement = 'Page loaded. Press V to activate voice assistant.';
     }
