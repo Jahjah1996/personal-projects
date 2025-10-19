@@ -35,34 +35,32 @@ export class RegisterUserComponent implements OnInit {
     return password !== confirmPassword && confirmPassword !== '';
   }
 
-  async onSubmit(): Promise<void> {
-    if (this.registerForm.valid && !this.passwordMismatch && !this.isLoading) {
-      this.isLoading = true;
-      this.errorMessage = '';
+async onSubmit(): Promise<void> {
+  if (this.registerForm.valid && !this.passwordMismatch && !this.isLoading) {
+    this.isLoading = true;
+    this.errorMessage = '';
 
-      try {
-        const { email, password, fullName, parish } = this.registerForm.value;
-        await this.authService.registerUser(email, password, { fullName, parish });
+    try {
+      const { email, password, fullName, parish } = this.registerForm.value;
+      await this.authService.registerUser(email, password, { fullName, parish });
 
+      // ✅ User is already logged in, navigate to dashboard
+      this.router.navigate(['/user-dashboard']);
+    } catch (error: any) {
+      console.error('Registration error:', error);
 
-        // Navigate to login page after successful registration
-        alert('Registration successful! Please login with your credentials.');
-        this.router.navigate(['/login-user']);
-      } catch (error: any) {
-        console.error('Registration error:', error);
-
-        if (error.code === 'auth/email-already-in-use') {
-          this.errorMessage = 'This email is already registered';
-        } else if (error.code === 'auth/invalid-email') {
-          this.errorMessage = 'Invalid email address';
-        } else if (error.code === 'auth/weak-password') {
-          this.errorMessage = 'Password is too weak';
-        } else {
-          this.errorMessage = error.message || 'Registration failed. Please try again.';
-        }
-
-        this.isLoading = false;
+      if (error.code === 'auth/email-already-in-use') {
+        this.errorMessage = 'This email is already registered';
+      } else if (error.code === 'auth/invalid-email') {
+        this.errorMessage = 'Invalid email address';
+      } else if (error.code === 'auth/weak-password') {
+        this.errorMessage = 'Password is too weak';
+      } else {
+        this.errorMessage = error.message || 'Registration failed. Please try again.';
       }
+
+      this.isLoading = false;
     }
   }
+}
 }

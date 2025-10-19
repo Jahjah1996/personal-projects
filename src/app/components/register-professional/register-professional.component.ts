@@ -35,30 +35,29 @@ export class RegisterProfessionalComponent implements OnInit {
   }
 
   async onSubmit(): Promise<void> {
-    if (this.registerForm.valid && !this.isLoading) {
-      this.isLoading = true;
-      this.errorMessage = '';
-      this.successMessage = '';
+  if (this.registerForm.valid && !this.isLoading) {
+    this.isLoading = true;
+    this.errorMessage = '';
+    this.successMessage = '';
 
-      try {
-        const { email, password, ...professionalData } = this.registerForm.value;
-        await this.authService.registerProfessional(email, password, professionalData);
+    try {
+      const { email, password, ...professionalData } = this.registerForm.value;
+      await this.authService.registerProfessional(email, password, professionalData);
 
+      this.successMessage = 'Application submitted! Awaiting admin verification...';
 
-        this.successMessage = 'Application submitted! Awaiting admin verification. Redirecting to login...';
-
-        setTimeout(() => {
-          this.router.navigate(['/login-professional']);
-        }, 2000);
-      } catch (error: any) {
-        if (error.code === 'auth/email-already-in-use') {
-          this.errorMessage = 'This email is already registered';
-        } else {
-          this.errorMessage = error.message || 'Registration failed. Please try again.';
-        }
-        console.error('Registration error:', error);
-        this.isLoading = false;
+      setTimeout(() => {
+        // ✅ Navigate to professional dashboard (they'll see pending message)
+        this.router.navigate(['/professional-dashboard']);
+      }, 2000);
+    } catch (error: any) {
+      if (error.code === 'auth/email-already-in-use') {
+        this.errorMessage = 'This email is already registered';
+      } else {
+        this.errorMessage = error.message || 'Registration failed. Please try again.';
       }
+      console.error('Registration error:', error);
+      this.isLoading = false;
     }
   }
-}
+  }}

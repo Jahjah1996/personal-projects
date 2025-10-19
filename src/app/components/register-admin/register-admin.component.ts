@@ -35,35 +35,33 @@ export class RegisterAdminComponent implements OnInit {
     return password !== confirmPassword && confirmPassword !== '';
   }
 
-  async onSubmit(): Promise<void> {
-    if (this.registerForm.valid && !this.passwordMismatch && !this.isLoading) {
-      this.isLoading = true;
-      this.errorMessage = '';
+ async onSubmit(): Promise<void> {
+  if (this.registerForm.valid && !this.passwordMismatch && !this.isLoading) {
+    this.isLoading = true;
+    this.errorMessage = '';
 
-      // Verify admin code
-      const adminCode = this.registerForm.get('adminCode')?.value;
-      if (adminCode !== 'MOH-ADMIN-2025') {
-        this.errorMessage = 'Invalid admin code';
-        this.isLoading = false;
-        return;
+    // Verify admin code
+    const adminCode = this.registerForm.get('adminCode')?.value;
+    if (adminCode !== 'MOH-ADMIN-2025') {
+      this.errorMessage = 'Invalid admin code';
+      this.isLoading = false;
+      return;
+    }
+
+    try {
+      const { email, password, fullName } = this.registerForm.value;
+      await this.authService.registerAdmin(email, password, { fullName });
+
+      // ✅ Navigate to admin dashboard
+      this.router.navigate(['/admin-dashboard']);
+    } catch (error: any) {
+      if (error.code === 'auth/email-already-in-use') {
+        this.errorMessage = 'This email is already registered';
+      } else {
+        this.errorMessage = error.message || 'Registration failed. Please try again.';
       }
-
-      try {
-        const { email, password, fullName } = this.registerForm.value;
-        await this.authService.registerAdmin(email, password, { fullName });
-
-
-        alert('Admin account created successfully! Please login.');
-        this.router.navigate(['/login-user']); // Admins use same login as users
-      } catch (error: any) {
-        if (error.code === 'auth/email-already-in-use') {
-          this.errorMessage = 'This email is already registered';
-        } else {
-          this.errorMessage = error.message || 'Registration failed. Please try again.';
-        }
-        console.error('Registration error:', error);
-        this.isLoading = false;
-      }
+      console.error('Registration error:', error);
+      this.isLoading = false;
     }
   }
-}
+}}
