@@ -20,7 +20,10 @@ export class AuthService {
   private _user$ = new BehaviorSubject<any>(null);
   public user$ = this._user$.asObservable();
   private userDataCache: Map<string, any> = new Map();
-  prefetchUserData: any;
+  prefetchUserData(): Promise<void> {
+  // Implementation for prefetching user data
+  return Promise.resolve();
+}
 
   constructor(
     private afAuth: AngularFireAuth,
@@ -100,6 +103,8 @@ export class AuthService {
     return professionalDoc;
   }
 
+
+
   async registerAdmin(email: string, password: string, adminData: any): Promise<any> {
     const credential = await this.afAuth.createUserWithEmailAndPassword(email, password);
     const uid = credential.user?.uid;
@@ -146,6 +151,8 @@ export class AuthService {
     return userData;
   }
 
+
+
   async getUserData(): Promise<any> {
     if (!this.currentUser) {
       return null;
@@ -176,3 +183,4 @@ export class AuthService {
     return !!user;
   }
 }
+

@@ -8,31 +8,99 @@ import { filter } from 'rxjs/operators';
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
 })
-export class AppComponent {
-toggleLoginDropdown() {
-throw new Error('Method not implemented.');
-}
-closeDropdowns() {
-throw new Error('Method not implemented.');
-}
-toggleRegisterDropdown() {
-throw new Error('Method not implemented.');
-}
-logout() {
-throw new Error('Method not implemented.');
-}
-toggleMobileMenu() {
-throw new Error('Method not implemented.');
-}
-closeMobileMenu() {
-throw new Error('Method not implemented.');
-}
+export class AppComponent implements OnInit {
   title = 'silent-signals';
-isLoggedIn: any;
-userRole: any;
-router: any;
-showLoginDropdown: any;
-showRegisterDropdown: any;
-userName: any;
-showMobileMenu: any;
+  isLoggedIn = false;
+  userRole = '';
+  userName = '';
+  showLoginDropdown = false;
+  showRegisterDropdown = false;
+  showMobileMenu = false;
+
+  constructor(
+    public router: Router,
+    private authService: AuthService
+  ) {}
+
+  async ngOnInit(): Promise<void> {
+    // Subscribe to auth state changes
+    this.authService.user$.subscribe(async user => {
+      this.isLoggedIn = !!user;
+
+      if (user) {
+        try {
+          const userData = await this.authService.getUserData();
+          this.userName = userData?.fullName || 'User';
+          this.userRole = userData?.role || '';
+        } catch (error) {
+          console.error('Error fetching user data:', error);
+        }
+      } else {
+        this.userName = '';
+        this.userRole = '';
+      }
+    });
+
+    // Close dropdowns on navigation
+    this.router.events.pipe(
+      filter(event => event instanceof NavigationEnd)
+    ).subscribe(() => {
+      this.closeDropdowns();
+      this.closeMobileMenu();
+    });
+  }
+
+  // Close dropdowns when clicking outside
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement;
+
+    // Check if click is outside dropdown containers
+    if (!target.closest('.dropdown-container')) {
+      this.closeDropdowns();
+    }
+
+    // Check if click is outside mobile menu
+    if (!target.closest('nav') && this.showMobileMenu) {
+      this.closeMobileMenu();
+    }
+  }
+
+  toggleLoginDropdown(): void {
+    this.showLoginDropdown = !this.showLoginDropdown;
+    if (this.showLoginDropdown) {
+      this.showRegisterDropdown = false;
+    }
+  }
+
+  toggleRegisterDropdown(): void {
+    this.showRegisterDropdown = !this.showRegisterDropdown;
+    if (this.showRegisterDropdown) {
+      this.showLoginDropdown = false;
+    }
+  }
+
+  closeDropdowns(): void {
+    this.showLoginDropdown = false;
+    this.showRegisterDropdown = false;
+  }
+
+  toggleMobileMenu(): void {
+    this.showMobileMenu = !this.showMobileMenu;
+  }
+
+  closeMobileMenu(): void {
+    this.showMobileMenu = false;
+  }
+
+  async logout(): Promise<void> {
+    try {
+      await this.authService.logout();
+      this.closeDropdowns();
+      this.closeMobileMenu();
+      this.router.navigate(['/']);
+    } catch (error) {
+      console.error('Logout error:', error);
+    }
+  }
 }
