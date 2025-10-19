@@ -1,1 +1,143 @@
-<p>mood-tracker works!</p>
+<div class="min-h-screen px-4 py-12 bg-gradient-to-br from-purple-50 to-pink-50">
+  <div class="max-w-2xl mx-auto">
+    <button (click)="goBack()"
+            class="flex items-center mb-6 text-purple-600 hover:text-purple-800 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2"
+            aria-label="Go back to dashboard">
+      <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+        <path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clip-rule="evenodd"/>
+      </svg>
+      Back to Dashboard
+    </button>
+
+    <div class="p-8 bg-white shadow-xl rounded-2xl">
+      <h1 class="mb-2 text-3xl font-bold text-gray-800">How are you feeling today?</h1>
+      <p class="mb-8 text-gray-600">Select the mood that best describes how you feel right now</p>
+
+      <form [formGroup]="moodForm"
+            (ngSubmit)="onSubmit()"
+            novalidate
+            aria-label="Mood tracking form">
+
+        <!-- Live region for messages -->
+        <div role="status"
+             aria-live="polite"
+             aria-atomic="true"
+             class="sr-only">
+          <span *ngIf="successMessage">{{ successMessage }}</span>
+          <span *ngIf="errorMessage">{{ errorMessage }}</span>
+        </div>
+
+        <!-- Mood Selection with proper ARIA -->
+        <fieldset class="mb-6">
+          <legend class="mb-4 text-lg font-semibold text-gray-800">
+            Select your current mood <span class="text-red-600" aria-label="required">*</span>
+          </legend>
+
+          <div class="grid grid-cols-2 gap-4 md:grid-cols-4"
+               role="radiogroup"
+               aria-required="true"
+               aria-label="Mood selection">
+            <button type="button"
+                    *ngFor="let mood of moods; let i = index"
+                    (click)="selectMood(mood.value)"
+                    [class.ring-4]="selectedMood === mood.value"
+                    [class.ring-purple-500]="selectedMood === mood.value"
+                    [class.bg-purple-50]="selectedMood === mood.value"
+                    [attr.aria-pressed]="selectedMood === mood.value"
+                    [attr.aria-label]="mood.label + ' mood'"
+                    class="p-6 transition-all transform bg-gray-50 hover:bg-gray-100 rounded-xl hover:scale-105 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2">
+              <div class="mb-2 text-5xl" aria-hidden="true">{{ mood.emoji }}</div>
+              <p class="font-semibold text-gray-800">{{ mood.label }}</p>
+            </button>
+          </div>
+        </fieldset>
+
+        <!-- Intensity Slider -->
+        <div *ngIf="selectedMood" class="mb-6">
+          <label for="intensity-slider" class="block mb-2 text-sm font-medium text-gray-700">
+            How intense is this feeling? (1-10)
+            <span class="sr-only">Current value: {{ moodForm.get('intensity')?.value }}</span>
+          </label>
+          <input
+            id="intensity-slider"
+            formControlName="intensity"
+            type="range"
+            min="1"
+            max="10"
+            [attr.aria-valuenow]="moodForm.get('intensity')?.value"
+            aria-valuemin="1"
+            aria-valuemax="10"
+            aria-label="Mood intensity level"
+            class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-purple-500">
+          <div class="flex justify-between mt-1 text-sm text-gray-600" aria-hidden="true">
+            <span>Mild</span>
+            <span class="font-semibold text-purple-600">{{ moodForm.get('intensity')?.value }}</span>
+            <span>Intense</span>
+          </div>
+        </div>
+
+        <!-- Note Textarea -->
+        <div class="mb-6">
+          <label for="mood-note" class="block mb-2 text-sm font-medium text-gray-700">
+            Would you like to add a note? (Optional)
+          </label>
+          <textarea
+            id="mood-note"
+            formControlName="note"
+            rows="4"
+            aria-describedby="note-hint"
+            maxlength="500"
+            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+            placeholder="What's on your mind?"></textarea>
+          <p id="note-hint" class="mt-1 text-xs text-gray-500">
+            Maximum 500 characters. This note is private and only visible to you.
+          </p>
+        </div>
+
+        <!-- Error Message -->
+        <div *ngIf="errorMessage"
+             class="p-3 mb-4 text-sm text-red-700 border border-red-200 rounded-lg bg-red-50"
+             role="alert"
+             aria-live="assertive">
+          <strong>Error:</strong> {{ errorMessage }}
+        </div>
+
+        <!-- Success Message -->
+        <div *ngIf="successMessage"
+             class="p-3 mb-4 text-sm text-green-700 border border-green-200 rounded-lg bg-green-50"
+             role="alert"
+             aria-live="polite">
+          <strong>Success:</strong> {{ successMessage }}
+        </div>
+
+        <!-- Submit Button -->
+        <button type="submit"
+                [disabled]="!selectedMood || isLoading"
+                [attr.aria-busy]="isLoading"
+                class="w-full py-3 font-semibold text-white transition-colors bg-purple-600 rounded-lg hover:bg-purple-700 disabled:bg-gray-400 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2">
+          <span *ngIf="!isLoading">Save Mood Entry</span>
+          <span *ngIf="isLoading">
+            <span class="sr-only">Saving mood entry, please wait</span>
+            Saving...
+          </span>
+        </button>
+      </form>
+
+      <!-- Support Message with proper ARIA -->
+      <div *ngIf="showSupportMessage"
+           class="p-4 mt-6 border border-yellow-200 rounded-lg bg-yellow-50"
+           role="alert"
+           aria-live="polite">
+        <h2 class="mb-2 font-semibold text-yellow-800">We're here for you</h2>
+        <p class="mb-3 text-sm text-yellow-700">
+          We noticed you've been feeling down. Would you like to connect with a counselor?
+        </p>
+        <button (click)="connectWithCounselor()"
+                class="px-4 py-2 text-sm font-semibold text-white bg-yellow-600 rounded-lg hover:bg-yellow-700 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-offset-2">
+          Find a Counselor
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+

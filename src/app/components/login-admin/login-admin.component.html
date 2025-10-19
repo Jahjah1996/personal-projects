@@ -1,1 +1,77 @@
-<p>login-admin works!</p>
+<div class="flex items-center justify-center min-h-screen px-4 py-12 bg-gradient-to-br from-indigo-50 to-purple-50">
+  <div class="w-full max-w-md">
+    <div class="p-8 bg-white shadow-2xl rounded-3xl">
+      <div class="mb-8 text-center">
+        <div class="flex items-center justify-center w-16 h-16 mx-auto mb-4 bg-indigo-100 rounded-full">
+          <svg class="w-8 h-8 text-indigo-600" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"/>
+          </svg>
+        </div>
+        <h2 class="mb-2 text-3xl font-bold text-gray-800">Admin Login</h2>
+        <p class="text-sm text-gray-600">Ministry of Health - Jamaica</p>
+      </div>
+
+      <form (ngSubmit)="onSubmit()">
+        <div class="mb-4">
+          <label class="block mb-2 text-sm font-medium text-gray-700">Email Address</label>
+          <input
+            [(ngModel)]="email"
+            name="email"
+            type="email"
+            required
+            class="w-full px-4 py-3 text-gray-900 transition border-2 border-gray-200 rounded-xl bg-indigo-50/30 focus:bg-white focus:border-indigo-400 focus:outline-none"
+            placeholder="admin@moh.gov.jm">
+        </div>
+
+        <div class="mb-6">
+          <label class="block mb-2 text-sm font-medium text-gray-700">Password</label>
+          <div class="relative">
+            <input
+              [(ngModel)]="password"
+              name="password"
+              [type]="showPassword ? 'text' : 'password'"
+              required
+              class="w-full px-4 py-3 pr-10 text-gray-900 transition border-2 border-gray-200 rounded-xl bg-indigo-50/30 focus:bg-white focus:border-indigo-400 focus:outline-none"
+              placeholder="Enter your password">
+            <button
+              type="button"
+              (click)="togglePasswordVisibility()"
+              class="absolute text-gray-500 right-3 top-3 hover:text-gray-700">
+              <svg *ngIf="!showPassword" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+              </svg>
+              <svg *ngIf="showPassword" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-4.803m5.596-3.856a3.375 3.375 0 11-4.753 4.753m4.753-4.753L3.596 3.039m10.318 10.318L3.596 3.039"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div *ngIf="errorMessage"
+             class="p-3 mb-4 text-sm text-red-700 border border-red-200 rounded-lg bg-red-50">
+          {{ errorMessage }}
+        </div>
+
+        <button
+          type="submit"
+          [disabled]="isLoading || !email || !password"
+          class="w-full py-4 mb-4 text-lg font-semibold text-white transition-all duration-300 transform bg-indigo-600 rounded-xl hover:bg-indigo-700 disabled:bg-gray-300 disabled:cursor-not-allowed hover:scale-105 focus:outline-none focus:ring-4 focus:ring-indigo-300">
+          <span *ngIf="!isLoading">Login as Admin</span>
+          <span *ngIf="isLoading">Logging in...</span>
+        </button>
+
+        <p class="text-sm text-center text-gray-600">
+          Don't have an admin account? <a routerLink="/register-admin" class="font-medium text-indigo-600 hover:text-indigo-700">Register here</a>
+        </p>
+      </form>
+    </div>
+
+    <div class="mt-6 text-center">
+      <a routerLink="/"
+         class="text-sm text-gray-600 transition rounded hover:text-gray-800">
+        ← Back to Home
+      </a>
+    </div>
+  </div>
+</div>
