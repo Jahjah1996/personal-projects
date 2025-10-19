@@ -4,11 +4,27 @@
 </a>
 
 <nav class="flex items-center justify-between px-6 py-4 bg-white border-b-2 border-gray-200 shadow-lg lg:px-8" role="navigation" aria-label="Main navigation">
-  <!-- Brand -->
+  <!-- Brand with Heart Logo -->
   <a routerLink="/" class="flex items-center space-x-3" aria-label="Silent Signals Home">
-    <div class="flex items-center justify-center w-12 h-12 rounded-full bg-gradient-to-br from-teal-500 to-cyan-600" role="img" aria-label="Silent Signals logo">
-      <span class="text-xl font-bold text-white">SS</span>
-    </div>
+    <!-- Heart Logo SVG -->
+    <svg class="w-12 h-12" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Silent Signals logo">
+      <!-- Heart Shape -->
+      <path d="M50 85C50 85 15 65 15 40C15 30 20 20 30 20C37 20 43 25 50 32C57 25 63 20 70 20C80 20 85 30 85 40C85 65 50 85 50 85Z"
+            fill="url(#heartGradientNav)" stroke="#14b8a6" stroke-width="2"/>
+      <!-- Sound Waves -->
+      <path d="M35 45 Q35 40 40 40 Q45 40 45 45 Q45 50 40 50 Q35 50 35 45"
+            fill="white" opacity="0.8"/>
+      <path d="M50 35 L50 55" stroke="white" stroke-width="3" stroke-linecap="round" opacity="0.9"/>
+      <path d="M57 40 L57 50" stroke="white" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+      <path d="M64 42 L64 48" stroke="white" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+
+      <defs>
+        <linearGradient id="heartGradientNav" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" style="stop-color:#14b8a6;stop-opacity:1" />
+          <stop offset="100%" style="stop-color:#06b6d4;stop-opacity:1" />
+        </linearGradient>
+      </defs>
+    </svg>
     <span class="text-xl font-bold text-gray-900 transition lg:text-2xl hover:text-teal-600">Silent Signals</span>
   </a>
 
