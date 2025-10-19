@@ -4,24 +4,25 @@ import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { AngularFirestore } from '@angular/fire/compat/firestore';
 import { Subscription } from 'rxjs';
+import firebase from 'firebase/compat/app';
 
 interface ForumPost {
   id?: string;
   content: string;
   anonymousName: string;
-  timestamp: Date;
-  likes: number;
-  likedBy: string[];
-  replies: ForumReply[];
+  timestamp: firebase.firestore.Timestamp | Date;
+  likes?: number;
+  likedBy?: string[];
+  replies?: ForumReply[];
   category: string;
-  supportGiven: number;
+  supportGiven?: number;
 }
 
 interface ForumReply {
   id?: string;
   content: string;
   anonymousName: string;
-  timestamp: Date;
+  timestamp: firebase.firestore.Timestamp | Date;
   likes: number;
 }
 
@@ -30,7 +31,7 @@ interface ForumReply {
   templateUrl: './forums.component.html',
   styleUrls: ['./forums.component.css']
 })
-export class CommunityForumComponent implements OnInit, OnDestroy {
+export class ForumsComponent implements OnInit, OnDestroy {
   postForm!: FormGroup;
   replyForm!: FormGroup;
   posts: ForumPost[] = [];
@@ -69,35 +70,54 @@ export class CommunityForumComponent implements OnInit, OnDestroy {
   ) {}
 
   async ngOnInit(): Promise<void> {
-    this.currentUserId = this.authService.uid || '';
-    this.userAnonymousName = this.getOrCreateAnonymousName();
+    try {
+      this.currentUserId = this.authService.uid || '';
+      if (!this.currentUserId) {
+        console.error('No user ID found');
+        this.router.navigate(['/login']);
+        return;
+      }
 
-    this.postForm = this.fb.group({
-      content: ['', [Validators.required, Validators.minLength(10)]],
-      category: ['Just Venting', Validators.required]
-    });
+      this.userAnonymousName = this.getOrCreateAnonymousName();
 
-    this.replyForm = this.fb.group({
-      content: ['', [Validators.required, Validators.minLength(5)]]
-    });
+      this.postForm = this.fb.group({
+        content: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(1000)]],
+        category: ['Just Venting', Validators.required]
+      });
 
-    await this.loadPosts();
+      this.replyForm = this.fb.group({
+        content: ['', [Validators.required, Validators.minLength(5), Validators.maxLength(500)]]
+      });
+
+      await this.loadPosts();
+    } catch (error) {
+      console.error('Error in ngOnInit:', error);
+      this.isLoading = false;
+    }
   }
 
   ngOnDestroy(): void {
-    this.postsSubscription?.unsubscribe();
+    if (this.postsSubscription) {
+      this.postsSubscription.unsubscribe();
+    }
   }
 
   getOrCreateAnonymousName(): string {
-    const stored = localStorage.getItem(`anonymous_name_${this.currentUserId}`);
-    if (stored) return stored;
+    try {
+      const stored = localStorage.getItem(`anonymous_name_${this.currentUserId}`);
+      if (stored) return stored;
 
-    const randomName = this.anonymousNames[
-      Math.floor(Math.random() * this.anonymousNames.length)
-    ];
-    const uniqueName = `${randomName} ${Math.floor(Math.random() * 100)}`;
-    localStorage.setItem(`anonymous_name_${this.currentUserId}`, uniqueName);
-    return uniqueName;
+      const randomName = this.anonymousNames[
+        Math.floor(Math.random() * this.anonymousNames.length)
+      ];
+      const uniqueName = `${randomName} ${Math.floor(Math.random() * 100)}`;
+      localStorage.setItem(`anonymous_name_${this.currentUserId}`, uniqueName);
+      return uniqueName;
+    } catch (error) {
+      console.error('Error with localStorage:', error);
+      // Fallback if localStorage fails
+      return `${this.anonymousNames[0]} ${Math.floor(Math.random() * 100)}`;
+    }
   }
 
   async loadPosts(): Promise<void> {
@@ -108,13 +128,25 @@ export class CommunityForumComponent implements OnInit, OnDestroy {
           ref.orderBy('timestamp', 'desc').limit(50)
         )
         .valueChanges({ idField: 'id' })
-        .subscribe(posts => {
-          this.posts = posts;
-          this.filterPosts();
-          this.isLoading = false;
+        .subscribe({
+          next: (posts) => {
+            this.posts = posts.map(post => ({
+              ...post,
+              likedBy: post.likedBy || [],
+              replies: post.replies || [],
+              supportGiven: post.supportGiven || 0,
+              likes: post.likes || 0
+            }));
+            this.filterPosts();
+            this.isLoading = false;
+          },
+          error: (error) => {
+            console.error('Error loading posts:', error);
+            this.isLoading = false;
+          }
         });
     } catch (error) {
-      console.error('Error loading posts:', error);
+      console.error('Error setting up posts subscription:', error);
       this.isLoading = false;
     }
   }
@@ -142,14 +174,17 @@ export class CommunityForumComponent implements OnInit, OnDestroy {
   }
 
   async submitPost(): Promise<void> {
-    if (this.postForm.invalid) return;
+    if (this.postForm.invalid) {
+      console.warn('Form is invalid');
+      return;
+    }
 
     try {
-      const newPost: ForumPost = {
-        content: this.postForm.value.content,
+      const newPost: Omit<ForumPost, 'id'> = {
+        content: this.postForm.value.content.trim(),
         category: this.postForm.value.category,
         anonymousName: this.userAnonymousName,
-        timestamp: new Date(),
+        timestamp: firebase.firestore.Timestamp.now(),
         likes: 0,
         likedBy: [],
         replies: [],
@@ -166,16 +201,20 @@ export class CommunityForumComponent implements OnInit, OnDestroy {
   }
 
   async likePost(post: ForumPost): Promise<void> {
-    if (!post.id) return;
+    if (!post.id || !this.currentUserId) {
+      console.warn('Cannot like post: missing ID or user ID');
+      return;
+    }
 
-    const hasLiked = post.likedBy.includes(this.currentUserId);
+    const likedBy = post.likedBy || [];
+    const hasLiked = likedBy.includes(this.currentUserId);
 
     try {
       await this.firestore.collection('community_posts').doc(post.id).update({
-        likes: hasLiked ? post.likes - 1 : post.likes + 1,
+        likes: hasLiked ? (post.likes || 0) - 1 : (post.likes || 0) + 1,
         likedBy: hasLiked
-          ? post.likedBy.filter(id => id !== this.currentUserId)
-          : [...post.likedBy, this.currentUserId]
+          ? likedBy.filter(id => id !== this.currentUserId)
+          : [...likedBy, this.currentUserId]
       });
     } catch (error) {
       console.error('Error liking post:', error);
@@ -193,13 +232,16 @@ export class CommunityForumComponent implements OnInit, OnDestroy {
   }
 
   async submitReply(): Promise<void> {
-    if (this.replyForm.invalid || !this.selectedPost?.id) return;
+    if (this.replyForm.invalid || !this.selectedPost?.id) {
+      console.warn('Cannot submit reply: form invalid or no post selected');
+      return;
+    }
 
     try {
       const newReply: ForumReply = {
-        content: this.replyForm.value.content,
+        content: this.replyForm.value.content.trim(),
         anonymousName: this.userAnonymousName,
-        timestamp: new Date(),
+        timestamp: firebase.firestore.Timestamp.now(),
         likes: 0
       };
 
@@ -217,16 +259,35 @@ export class CommunityForumComponent implements OnInit, OnDestroy {
     }
   }
 
-  getTimeAgo(timestamp: Date): string {
-    const now = new Date();
-    const posted = timestamp instanceof Date ? timestamp : new Date(timestamp);
-    const seconds = Math.floor((now.getTime() - posted.getTime()) / 1000);
+  getTimeAgo(timestamp: firebase.firestore.Timestamp | Date | any): string {
+    try {
+      const now = new Date();
+      let posted: Date;
 
-    if (seconds < 60) return 'just now';
-    if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
-    if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
-    if (seconds < 604800) return `${Math.floor(seconds / 86400)}d ago`;
-    return posted.toLocaleDateString();
+      // Handle Firestore Timestamp
+      if (timestamp && typeof timestamp.toDate === 'function') {
+        posted = timestamp.toDate();
+      } else if (timestamp instanceof Date) {
+        posted = timestamp;
+      } else if (timestamp && typeof timestamp === 'object' && timestamp.seconds) {
+        // Handle plain object with seconds (sometimes happens with Firestore)
+        posted = new Date(timestamp.seconds * 1000);
+      } else {
+        // Fallback
+        posted = new Date(timestamp);
+      }
+
+      const seconds = Math.floor((now.getTime() - posted.getTime()) / 1000);
+
+      if (seconds < 60) return 'just now';
+      if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+      if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
+      if (seconds < 604800) return `${Math.floor(seconds / 86400)}d ago`;
+      return posted.toLocaleDateString();
+    } catch (error) {
+      console.error('Error formatting timestamp:', error);
+      return 'recently';
+    }
   }
 
   getCategoryIcon(category: string): string {

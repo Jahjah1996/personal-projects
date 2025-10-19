@@ -16,6 +16,7 @@ import { AdminDashboardComponent } from './components/admin-dashboard/admin-dash
 import { LoginAdminComponent } from './components/login-admin/login-admin.component';
 import { RegisterAdminComponent } from './components/register-admin/register-admin.component';
 import { ProfessionalDashboardComponent } from './components/professional-dashboard/professional-dashboard.component';
+import { ForumsComponent } from './components/forums/forums.component';
 
 // Guards
 import { AuthGuard } from './guards/auth.guard';
@@ -101,6 +102,15 @@ const routes: Routes = [
       title: 'Chat Session - Silent Signal JA'
     }
   },
+  {
+    path: 'community-forum',
+    component: ForumsComponent,
+    canActivate: [AuthGuard],
+    data: {
+      role: 'user',
+      title: 'Community Forum - Silent Signal JA'
+    }
+  },
 
   // ==================== PROFESSIONAL PROTECTED ROUTES ====================
   {
@@ -147,4 +157,3 @@ const routes: Routes = [
 })
 export class AppRoutingModule {
 }
-

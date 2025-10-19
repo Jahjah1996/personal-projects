@@ -63,6 +63,17 @@
       </a>
     </li>
 
+    <!-- Community Forum Link - Only for logged in users -->
+    <li role="none" *ngIf="isLoggedIn && userRole === 'user'">
+      <a routerLink="/community-forum"
+         routerLinkActive="text-teal-600"
+         class="transition hover:text-teal-600"
+         role="menuitem"
+         [attr.aria-current]="router.url === '/community-forum' ? 'page' : null">
+        Community
+      </a>
+    </li>
+
     <!-- Resources Link - Only show when logged in -->
     <li role="none" *ngIf="isLoggedIn">
       <a routerLink="/resources"
@@ -206,6 +217,14 @@
          class="block transition hover:text-teal-600"
          [attr.aria-current]="router.url === '/admin-dashboard' ? 'page' : null">
         Dashboard
+      </a>
+    </li>
+    <li *ngIf="isLoggedIn && userRole === 'user'">
+      <a routerLink="/community-forum"
+         (click)="closeMobileMenu()"
+         class="block transition hover:text-teal-600"
+         [attr.aria-current]="router.url === '/community-forum' ? 'page' : null">
+        Community Forum
       </a>
     </li>
     <li *ngIf="isLoggedIn">

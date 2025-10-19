@@ -1,9 +1,7 @@
-
 import { NgModule } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 import { ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { HttpClientModule } from '@angular/common/http';
-
 
 // Firebase Imports (compat version)
 import { AngularFireModule } from '@angular/fire/compat';
@@ -30,18 +28,18 @@ import { ResourcesComponent } from './components/resources/resources.component';
 import { AdminDashboardComponent } from './components/admin-dashboard/admin-dashboard.component';
 import { LoginAdminComponent } from './components/login-admin/login-admin.component';
 import { RegisterAdminComponent } from './components/register-admin/register-admin.component';
+import { ProfessionalDashboardComponent } from './components/professional-dashboard/professional-dashboard.component';
+import { ForumsComponent } from './components/forums/forums.component';
+
+// Pipes
+import { SafePipe } from './safe.pipe';
 
 // Services & Guards
 import { environment } from '../environments/environment.prod';
-import { ProfessionalDashboardComponent } from './components/professional-dashboard/professional-dashboard.component';
-import { SafePipe } from './safe.pipe';
-
-
-
 
 @NgModule({
   declarations: [
-  AppComponent,
+    AppComponent,
     LandingPageComponent,
     RegisterUserComponent,
     LoginUserComponent,
@@ -56,6 +54,7 @@ import { SafePipe } from './safe.pipe';
     LoginAdminComponent,
     RegisterAdminComponent,
     ProfessionalDashboardComponent,
+    ForumsComponent,  // <-- ADD THIS LINE
     SafePipe,
   ],
   imports: [
@@ -71,10 +70,7 @@ import { SafePipe } from './safe.pipe';
     AngularFireDatabaseModule,
     AngularFireStorageModule
   ],
-  providers: [
-
-
-  ],
+  providers: [],
   bootstrap: [AppComponent]
 })
 export class AppModule { }
