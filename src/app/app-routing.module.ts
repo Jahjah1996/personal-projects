@@ -143,7 +143,14 @@ const routes: Routes = [
     anchorScrolling: 'enabled',
     enableTracing: false
   })],
+  imports: [RouterModule.forRoot(routes, {
+    scrollPositionRestoration: 'top',
+    anchorScrolling: 'enabled',
+    enableTracing: false
+  })],
   exports: [RouterModule]
 })
+export class AppRoutingModule {
+}
 export class AppRoutingModule {
 }
