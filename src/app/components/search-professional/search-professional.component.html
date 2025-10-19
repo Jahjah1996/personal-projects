@@ -1,1 +1,118 @@
-<p>search-professional works!</p>
+<div class="min-h-screen px-4 py-12 bg-gray-50">
+  <div class="max-w-6xl mx-auto">
+    <button (click)="goBack()" class="flex items-center mb-6 text-purple-600 hover:text-purple-800">
+      <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+        <path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clip-rule="evenodd"/>
+      </svg>
+      Back to Dashboard
+    </button>
+
+    <div class="p-8 mb-8 bg-white shadow-xl rounded-2xl">
+      <h2 class="mb-6 text-3xl font-bold text-gray-800">Find a Mental Health Professional</h2>
+
+      <!-- Search Filters -->
+      <div class="grid gap-4 md:grid-cols-3">
+        <div>
+          <label class="block mb-2 text-sm font-medium text-gray-700">Search by Name</label>
+          <input [(ngModel)]="searchQuery" (ngModelChange)="filterProfessionals()" type="text"
+                 class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"
+                 placeholder="Enter name...">
+        </div>
+
+        <div>
+          <label class="block mb-2 text-sm font-medium text-gray-700">Parish</label>
+          <select [(ngModel)]="selectedParish" (ngModelChange)="filterProfessionals()"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+            <option value="">All Parishes</option>
+            <option value="Kingston">Kingston</option>
+            <option value="St. Andrew">St. Andrew</option>
+            <option value="St. Catherine">St. Catherine</option>
+            <option value="Clarendon">Clarendon</option>
+            <option value="Manchester">Manchester</option>
+            <option value="St. Elizabeth">St. Elizabeth</option>
+            <option value="Westmoreland">Westmoreland</option>
+            <option value="Hanover">Hanover</option>
+            <option value="St. James">St. James</option>
+            <option value="Trelawny">Trelawny</option>
+            <option value="St. Ann">St. Ann</option>
+            <option value="St. Mary">St. Mary</option>
+            <option value="Portland">Portland</option>
+            <option value="St. Thomas">St. Thomas</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block mb-2 text-sm font-medium text-gray-700">Specialization</label>
+          <select [(ngModel)]="selectedSpecialization" (ngModelChange)="filterProfessionals()"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+            <option value="">All Specializations</option>
+            <option value="Clinical Psychology">Clinical Psychology</option>
+            <option value="Counseling">Counseling</option>
+            <option value="Psychiatry">Psychiatry</option>
+            <option value="Social Work">Social Work</option>
+            <option value="Marriage & Family Therapy">Marriage & Family Therapy</option>
+            <option value="Child Psychology">Child Psychology</option>
+            <option value="Addiction Counseling">Addiction Counseling</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Professional Cards -->
+    <div *ngIf="isLoading" class="py-12 text-center">
+      <svg class="w-12 h-12 mx-auto text-purple-600 animate-spin" viewBox="0 0 24 24">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"/>
+        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/>
+      </svg>
+      <p class="mt-4 text-gray-600">Loading professionals...</p>
+    </div>
+
+    <div *ngIf="!isLoading && filteredProfessionals.length > 0" class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <div *ngFor="let pro of filteredProfessionals"
+           class="p-6 transition-all bg-white shadow-lg rounded-xl hover:shadow-2xl">
+        <div class="flex items-start justify-between mb-4">
+          <div class="flex items-center justify-center w-16 h-16 text-2xl font-bold text-white rounded-full bg-gradient-to-br from-purple-400 to-pink-400">
+            {{ pro.fullName.charAt(0) }}
+          </div>
+          <span class="px-3 py-1 text-xs font-semibold text-green-800 bg-green-100 rounded-full">
+            Verified
+          </span>
+        </div>
+
+        <h3 class="mb-1 text-xl font-bold text-gray-800">{{ pro.fullName }}</h3>
+        <p class="mb-3 font-semibold text-purple-600">{{ pro.specialization }}</p>
+
+        <div class="mb-4 space-y-2 text-sm text-gray-600">
+          <div class="flex items-center">
+            <svg class="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/>
+            </svg>
+            {{ pro.parish }}
+          </div>
+          <div class="flex items-center">
+            <svg class="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M6 6V5a3 3 0 013-3h2a3 3 0 013 3v1h2a2 2 0 012 2v3.57A22.952 22.952 0 0110 13a22.95 22.95 0 01-8-1.43V8a2 2 0 012-2h2zm2-1a1 1 0 011-1h2a1 1 0 011 1v1H8V5zm1 5a1 1 0 011-1h.01a1 1 0 110 2H10a1 1 0 01-1-1z" clip-rule="evenodd"/>
+            </svg>
+            {{ pro.experience }} years experience
+          </div>
+        </div>
+
+        <p class="mb-4 text-sm text-gray-600 line-clamp-3">{{ pro.bio }}</p>
+
+        <button (click)="startChat(pro.id)"
+                class="w-full py-2 font-semibold text-white transition-colors bg-purple-600 rounded-lg hover:bg-purple-700">
+          Start Conversation
+        </button>
+      </div>
+    </div>
+
+    <div *ngIf="!isLoading && filteredProfessionals.length === 0"
+         class="p-12 text-center bg-white shadow-lg rounded-xl">
+      <svg class="w-16 h-16 mx-auto mb-4 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+        <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/>
+      </svg>
+      <p class="text-lg text-gray-600">No professionals found matching your criteria</p>
+    </div>
+  </div>
+</div>
+
