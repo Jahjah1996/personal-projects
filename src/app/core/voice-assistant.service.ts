@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
+import { AuthService } from './auth.service';
 
 @Injectable({
   providedIn: 'root'
@@ -13,7 +14,10 @@ export class VoiceAssistantService {
   private recognition: any = null;
   private currentRoute = '';
 
-  constructor(private router: Router) {
+  constructor(
+    private router: Router,
+    private authService: AuthService
+  ) {
     // Initialize speech synthesis
     if ('speechSynthesis' in window) {
       this.synth = window.speechSynthesis;
@@ -71,7 +75,7 @@ export class VoiceAssistantService {
     this.isActiveSubject.next(newState);
 
     if (newState) {
-      this.speak('Voice assistant activated. You can say: Register, Login, Resources, Crisis Help, Dashboard, or Read to hear the page content.');
+      this.speak('Voice assistant activated.');
       this.startListening();
     } else {
       this.speak('Voice assistant deactivated.');
@@ -146,69 +150,137 @@ export class VoiceAssistantService {
     }
   }
 
-  private handleVoiceCommand(command: string): void {
-    // Navigation commands
-    if (command.includes('register') || command.includes('sign up')) {
+  private async handleVoiceCommand(command: string): Promise<void> {
+    // Check if user is logged in
+    const isLoggedIn = !!this.authService.currentUser;
+
+    // Public routes - no auth required
+    if (command.includes('user register') || command.includes('sign up')) {
       this.speak('Navigating to user registration.');
       this.router.navigate(['/register-user']);
+      return;
     }
-    else if (command.includes('login') || command.includes('sign in')) {
+
+
+    if (command.includes('user login') || command.includes('sign in')) {
       this.speak('Navigating to login page.');
       this.router.navigate(['/login-user']);
+      return;
     }
-    else if (command.includes('dashboard')) {
-      this.speak('Navigating to dashboard.');
-      this.navigateToDashboard();
-    }
-    else if (command.includes('resource') || command.includes('help')) {
-      this.speak('Navigating to mental health resources.');
-      this.router.navigate(['/resources']);
-    }
-    else if (command.includes('community') || command.includes('forum')) {
-      this.speak('Navigating to community forum.');
-      this.router.navigate(['/community-forum']);
-    }
-    else if (command.includes('search') || command.includes('find counselor') || command.includes('find professional')) {
-      this.speak('Navigating to find a counselor.');
-      this.router.navigate(['/search-professional']);
-    }
-    else if (command.includes('mood') || command.includes('tracker')) {
-      this.speak('Navigating to mood tracker.');
-      this.router.navigate(['/mood-tracker']);
-    }
-    else if (command.includes('home')) {
+
+    if (command.includes('home')) {
       this.speak('Navigating to home page.');
       this.router.navigate(['/']);
+      return;
     }
-    else if (command.includes('crisis') || command.includes('emergency')) {
+
+    if (command.includes('crisis') || command.includes('emergency')) {
       this.speak('For immediate crisis support, call 888-429-5273.');
       setTimeout(() => this.readCrisisInfo(), 2000);
+      return;
     }
-    else if (command.includes('professional')) {
+
+    if (command.includes('professional registration') || command.includes('professional sign up')) {
       this.speak('Navigating to professional registration.');
       this.router.navigate(['/register-professional']);
+      return;
     }
-    else if (command.includes('read')) {
+
+ if (command.includes('professional login') || command.includes('professional sign in'))  {
+      this.speak('Navigating to professional login.');
+      this.router.navigate(['/login-professional']);
+      return;
+    }
+
+    if (command.includes('read')) {
       this.speak('Reading page content.');
       setTimeout(() => this.readPageContent(), 500);
+      return;
     }
-    else if (command.includes('stop') || command.includes('quiet') || command.includes('turn off')) {
-      this.speak('Turning off voice assistant.');
+
+    if (command.includes('pause') || command.includes('quiet') || command.includes('pause')) {
+      this.speak('Pausing voice assistant.');
       setTimeout(() => this.turnOff(), 1000);
+      return;
     }
-    else {
-      this.speak('Available commands: Register, Login, Dashboard, Resources, Crisis Help, Community, Find Counselor, Mood Tracker, Home, Read to hear the page content, or Stop to turn off voice assistant.');
+
+    // Protected routes - auth required
+    if (command.includes('dashboard')) {
+      if (!isLoggedIn) {
+        this.speak('You need to log in first to access the dashboard. Say login to go to the login page.');
+        return;
+      }
+      this.speak('Navigating to dashboard.');
+      await this.navigateToDashboard();
+      return;
     }
+
+    if (command.includes('resource') || command.includes('help')) {
+      if (!isLoggedIn) {
+        this.speak('You need to log in first to access resources. Say login to go to the login page.');
+        return;
+      }
+      this.speak('Navigating to mental health resources.');
+      this.router.navigate(['/resources']);
+      return;
+    }
+
+    if (command.includes('community') || command.includes('forum')) {
+      if (!isLoggedIn) {
+        this.speak('You need to log in first to access the community forum. Say login to go to the login page.');
+        return;
+      }
+      this.speak('Navigating to community forum.');
+      this.router.navigate(['/community-forum']);
+      return;
+    }
+
+    if (command.includes('search') || command.includes('find counselor') || command.includes('find professional')) {
+      if (!isLoggedIn) {
+        this.speak('You need to log in first to find a counselor. Say login to go to the login page.');
+        return;
+      }
+      this.speak('Navigating to find a counselor.');
+      this.router.navigate(['/search-professional']);
+      return;
+    }
+
+    if (command.includes('mood') || command.includes('tracker')) {
+      if (!isLoggedIn) {
+        this.speak('You need to log in first to access the mood tracker. Say login to go to the login page.');
+        return;
+      }
+      this.speak('Navigating to mood tracker.');
+      this.router.navigate(['/mood-tracker']);
+      return;
+    }
+
+    // Default response
+   this.speak('Available commands: Register, Login, Dashboard, Resources, Crisis Help, Community, Find Counselor, Mood Tracker, Home, Read to hear the page content, or Stop to turn off voice assistant.');
   }
 
-  private navigateToDashboard(): void {
-    // Check current route to determine appropriate dashboard
-    if (this.currentRoute.includes('professional')) {
-      this.router.navigate(['/professional-dashboard']);
-    } else if (this.currentRoute.includes('admin')) {
-      this.router.navigate(['/admin-dashboard']);
-    } else {
-      this.router.navigate(['/user-dashboard']);
+  private async navigateToDashboard(): Promise<void> {
+    try {
+      const userData = await this.authService.getUserData();
+
+      if (!userData) {
+        this.speak('Unable to determine your account type. Please log in again.');
+        this.router.navigate(['/login-user']);
+        return;
+      }
+
+      // Navigate based on user role
+      if (userData.role === 'professional') {
+        this.router.navigate(['/professional-dashboard']);
+      } else if (userData.role === 'admin') {
+        this.router.navigate(['/admin-dashboard']);
+      } else {
+        this.router.navigate(['/user-dashboard']);
+      }
+    } catch (error) {
+      console.error('Error navigating to dashboard:', error);
+      this.speak('Unable to access dashboard. Please log in again.');
+      this.router.navigate(['/login-user']);
     }
   }
 

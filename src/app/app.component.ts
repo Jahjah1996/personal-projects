@@ -1,6 +1,7 @@
 import { Component, OnInit, HostListener } from '@angular/core';
-import { Router, NavigationEnd, RouterOutlet } from '@angular/router';
+import { Router, NavigationEnd } from '@angular/router';
 import { AuthService } from './core/auth.service';
+import { VoiceAssistantService } from './core/voice-assistant.service';
 import { filter } from 'rxjs/operators';
 
 @Component({
@@ -16,10 +17,12 @@ export class AppComponent implements OnInit {
   showLoginDropdown = false;
   showRegisterDropdown = false;
   showMobileMenu = false;
+  isVoiceAssistantActive = false;
 
   constructor(
     public router: Router,
-    private authService: AuthService
+    private authService: AuthService,
+    private voiceAssistantService: VoiceAssistantService
   ) {}
 
   async ngOnInit(): Promise<void> {
@@ -39,6 +42,11 @@ export class AppComponent implements OnInit {
         this.userName = '';
         this.userRole = '';
       }
+    });
+
+    // Subscribe to voice assistant state
+    this.voiceAssistantService.isActive$.subscribe(isActive => {
+      this.isVoiceAssistantActive = isActive;
     });
 
     // Close dropdowns on navigation
@@ -64,6 +72,22 @@ export class AppComponent implements OnInit {
     if (!target.closest('nav') && this.showMobileMenu) {
       this.closeMobileMenu();
     }
+  }
+
+  // Keyboard shortcut for voice assistant (Press 'V')
+  @HostListener('document:keypress', ['$event'])
+  onKeyPress(event: KeyboardEvent): void {
+    if (event.key === 'v' || event.key === 'V') {
+      // Only activate if not typing in an input field
+      const target = event.target as HTMLElement;
+      if (target.tagName !== 'INPUT' && target.tagName !== 'TEXTAREA') {
+        this.toggleVoiceAssistant();
+      }
+    }
+  }
+
+  toggleVoiceAssistant(): void {
+    this.voiceAssistantService.toggle();
   }
 
   toggleLoginDropdown(): void {

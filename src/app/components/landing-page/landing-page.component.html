@@ -1,28 +1,5 @@
-<div class="min-h-screen bg-gray-50" (keypress)="onKeyPress($event)">
-  <!-- Voice Assistant -->
-  <button (click)="toggleVoiceAssistant()"
-    [class.bg-green-500]="isVoiceAssistantActive"
-    [class.bg-blue-600]="!isVoiceAssistantActive"
-    class="fixed z-50 flex items-center justify-center w-16 h-16 text-white transition-all transform rounded-full shadow-2xl bottom-6 right-6 hover:scale-110"
-    aria-label="Toggle voice assistant">
-    <svg *ngIf="!isVoiceAssistantActive" class="w-8 h-8" fill="currentColor" viewBox="0 0 20 20">
-      <path fill-rule="evenodd" d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4zm4 10.93A7.001 7.001 0 0017 8a1 1 0 10-2 0A5 5 0 015 8a1 1 0 00-2 0 7.001 7.001 0 006 6.93V17H6a1 1 0 100 2h8a1 1 0 100-2h-3v-2.07z" clip-rule="evenodd"/>
-    </svg>
-    <svg *ngIf="isVoiceAssistantActive" class="w-8 h-8 animate-pulse" fill="currentColor" viewBox="0 0 20 20">
-      <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
-    </svg>
-  </button>
 
-  <div *ngIf="isVoiceAssistantActive"
-       class="fixed z-40 px-6 py-3 text-white bg-green-600 shadow-lg bottom-24 right-6 rounded-xl">
-    <div class="flex items-center space-x-3">
-      <svg class="w-5 h-5 animate-pulse" fill="currentColor" viewBox="0 0 20 20">
-        <path fill-rule="evenodd" d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4zm4 10.93A7.001 7.001 0 0017 8a1 1 0 10-2 0A5 5 0 015 8a1 1 0 00-2 0 7.001 7.001 0 006 6.93V17H6a1 1 0 100 2h8a1 1 0 100-2h-3v-2.07z" clip-rule="evenodd"/>
-      </svg>
-      <span class="font-semibold">I'm listening...</span>
-    </div>
-  </div>
-
+<div>
   <!-- Hero Section -->
   <section class="relative px-4 py-16 overflow-hidden">
     <div class="absolute inset-0 z-0">
