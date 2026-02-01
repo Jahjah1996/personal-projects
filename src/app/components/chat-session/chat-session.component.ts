@@ -18,6 +18,7 @@ export class ChatSessionComponent implements OnInit, AfterViewChecked, OnDestroy
   messageForm!: FormGroup;
   messages: any[] = [];
   professionalId: string = '';
+  clientId: string = ''; // NEW: For professionals chatting with clients
   professionalName: string = 'Counselor';
   currentUserId: string = '';
   currentUserRole: string = '';
@@ -49,28 +50,82 @@ export class ChatSessionComponent implements OnInit, AfterViewChecked, OnDestroy
       message: ['', Validators.required]
     });
 
-    this.professionalId = this.route.snapshot.paramMap.get('id') || '';
+    // Get current user info
     this.currentUserId = this.authService.uid || '';
-
-    // Get current user role
     const userData = await this.authService.getUserData();
     this.currentUserRole = userData?.role || 'user';
 
-    // Get professional details
-    const professional = await this.firebaseService.getProfessionalById(this.professionalId);
-    if (professional) {
-      this.professionalName = professional.fullName;
+    // FIXED: Handle both user and professional scenarios
+    if (this.currentUserRole === 'professional') {
+      // Professional is chatting with a client
+      this.clientId = this.route.snapshot.paramMap.get('id') || '';
+      
+      if (!this.clientId) {
+        console.error('No client ID provided');
+        this.router.navigate(['/professional-dashboard']);
+        return;
+      }
+
+      // Get client info (display as anonymous)
+      this.professionalName = `Client #${this.clientId.substring(0, 6)}`;
+      
+      console.log('Professional chatting with client:', this.clientId);
+    } else {
+      // User is chatting with a professional
+      this.professionalId = this.route.snapshot.paramMap.get('id') || '';
+      
+      if (!this.professionalId) {
+        console.error('No professional ID provided');
+        this.router.navigate(['/search-professional']);
+        return;
+      }
+
+      // Get professional details
+      const professional = await this.firebaseService.getProfessionalById(this.professionalId);
+      if (professional) {
+        this.professionalName = professional.fullName;
+      }
+      
+      console.log('User chatting with professional:', this.professionalId);
     }
 
     // Subscribe to messages
-    this.messagesSubscription = this.firebaseService.getChatMessages(this.currentUserId, this.professionalId)
-      .subscribe((messages: any[]) => {
-        this.messages = messages;
-        this.shouldScroll = true;
+    await this.loadMessages();
+  }
 
-        // Check for video call requests
-        this.checkForVideoCallRequests(messages);
-      });
+  async loadMessages(): Promise<void> {
+    try {
+      // FIXED: Determine the other party's ID based on role
+      const otherUserId = this.currentUserRole === 'professional' 
+        ? this.clientId 
+        : this.professionalId;
+
+      console.log('Loading messages between:', this.currentUserId, 'and', otherUserId);
+
+      this.messagesSubscription = this.firebaseService
+        .getChatMessages(this.currentUserId, otherUserId)
+        .subscribe((messages: any[]) => {
+          console.log('Messages loaded:', messages.length);
+          this.messages = messages;
+          this.shouldScroll = true;
+
+          // Check for video call requests
+          this.checkForVideoCallRequests(messages);
+
+          // Mark messages as read
+          this.markMessagesAsRead(otherUserId);
+        });
+    } catch (error) {
+      console.error('Error loading messages:', error);
+    }
+  }
+
+  private async markMessagesAsRead(otherUserId: string): Promise<void> {
+    try {
+      await this.firebaseService.markMessagesAsRead(this.currentUserId, otherUserId);
+    } catch (error) {
+      console.error('Error marking messages as read:', error);
+    }
   }
 
   ngAfterViewChecked(): void {
@@ -92,9 +147,16 @@ export class ChatSessionComponent implements OnInit, AfterViewChecked, OnDestroy
       const messageText = this.messageForm.get('message')?.value;
 
       try {
+        // FIXED: Determine receiver based on role
+        const receiverId = this.currentUserRole === 'professional' 
+          ? this.clientId 
+          : this.professionalId;
+
+        console.log('Sending message to:', receiverId);
+
         await this.firebaseService.sendMessage({
           senderId: this.currentUserId,
-          receiverId: this.professionalId,
+          receiverId: receiverId,
           text: messageText,
           timestamp: new Date(),
           isRead: false,
@@ -118,10 +180,13 @@ export class ChatSessionComponent implements OnInit, AfterViewChecked, OnDestroy
     try {
       this.isInitiator = true;
 
-      // Send video call request message
+      const receiverId = this.currentUserRole === 'professional' 
+        ? this.clientId 
+        : this.professionalId;
+
       await this.firebaseService.sendMessage({
         senderId: this.currentUserId,
-        receiverId: this.professionalId,
+        receiverId: receiverId,
         text: '📹 Video call requested',
         timestamp: new Date(),
         isRead: false,
@@ -139,13 +204,15 @@ export class ChatSessionComponent implements OnInit, AfterViewChecked, OnDestroy
   async acceptVideoCall(): Promise<void> {
     try {
       this.isInitiator = false;
-
       await this.startVideoCall();
 
-      // Send acceptance message
+      const receiverId = this.currentUserRole === 'professional' 
+        ? this.clientId 
+        : this.professionalId;
+
       await this.firebaseService.sendMessage({
         senderId: this.currentUserId,
-        receiverId: this.professionalId,
+        receiverId: receiverId,
         text: '✅ Video call accepted',
         timestamp: new Date(),
         isRead: false,
@@ -159,7 +226,6 @@ export class ChatSessionComponent implements OnInit, AfterViewChecked, OnDestroy
 
   async startVideoCall(): Promise<void> {
     try {
-      // Get local media stream
       this.localStream = await navigator.mediaDevices.getUserMedia({
         video: true,
         audio: true
@@ -169,10 +235,7 @@ export class ChatSessionComponent implements OnInit, AfterViewChecked, OnDestroy
         this.localVideo.nativeElement.srcObject = this.localStream;
       }
 
-      // Initialize peer connection
       this.initializePeerConnection();
-
-      // Subscribe to incoming ICE candidates
       this.subscribeToIceCandidates();
 
       this.isVideoCallActive = true;
@@ -193,12 +256,10 @@ export class ChatSessionComponent implements OnInit, AfterViewChecked, OnDestroy
 
     this.peerConnection = new RTCPeerConnection(configuration);
 
-    // Add local stream tracks to peer connection
     this.localStream?.getTracks().forEach(track => {
       this.peerConnection?.addTrack(track, this.localStream!);
     });
 
-    // Handle incoming remote stream
     this.peerConnection.ontrack = (event) => {
       if (this.remoteVideo) {
         this.remoteVideo.nativeElement.srcObject = event.streams[0];
@@ -206,19 +267,20 @@ export class ChatSessionComponent implements OnInit, AfterViewChecked, OnDestroy
       }
     };
 
-    // Handle ICE candidates
     this.peerConnection.onicecandidate = (event) => {
       if (event.candidate) {
-        // Send ICE candidate to remote peer via Firebase
+        const receiverId = this.currentUserRole === 'professional' 
+          ? this.clientId 
+          : this.professionalId;
+          
         this.firebaseService.sendIceCandidate(
           this.currentUserId,
-          this.professionalId,
+          receiverId,
           event.candidate
         ).catch((error: any) => console.error('Error sending ICE candidate:', error));
       }
     };
 
-    // Handle connection state changes
     this.peerConnection.onconnectionstatechange = () => {
       console.log('Connection state:', this.peerConnection?.connectionState);
 
@@ -230,8 +292,12 @@ export class ChatSessionComponent implements OnInit, AfterViewChecked, OnDestroy
   }
 
   private subscribeToIceCandidates(): void {
+    const otherUserId = this.currentUserRole === 'professional' 
+      ? this.clientId 
+      : this.professionalId;
+
     this.iceCandidatesSubscription = this.firebaseService
-      .getIceCandidates(this.professionalId, this.currentUserId)
+      .getIceCandidates(otherUserId, this.currentUserId)
       .subscribe(
         (candidates: any[]) => {
           candidates.forEach(iceCandidateData => {
@@ -277,14 +343,10 @@ export class ChatSessionComponent implements OnInit, AfterViewChecked, OnDestroy
   }
 
   async endVideoCall(): Promise<void> {
-    // Stop all tracks
     this.localStream?.getTracks().forEach(track => track.stop());
     this.remoteStream?.getTracks().forEach(track => track.stop());
-
-    // Close peer connection
     this.peerConnection?.close();
 
-    // Clear video elements
     if (this.localVideo) {
       this.localVideo.nativeElement.srcObject = null;
     }
@@ -292,15 +354,17 @@ export class ChatSessionComponent implements OnInit, AfterViewChecked, OnDestroy
       this.remoteVideo.nativeElement.srcObject = null;
     }
 
-    // Unsubscribe from ICE candidates
     this.iceCandidatesSubscription?.unsubscribe();
 
-    // Send end call message
     if (this.isVideoCallActive) {
       try {
+        const receiverId = this.currentUserRole === 'professional' 
+          ? this.clientId 
+          : this.professionalId;
+
         await this.firebaseService.sendMessage({
           senderId: this.currentUserId,
-          receiverId: this.professionalId,
+          receiverId: receiverId,
           text: '📵 Video call ended',
           timestamp: new Date(),
           isRead: false,
@@ -325,7 +389,6 @@ export class ChatSessionComponent implements OnInit, AfterViewChecked, OnDestroy
     if (latestMessage && latestMessage.type === 'video-call-request' &&
         latestMessage.senderId !== this.currentUserId &&
         !this.isVideoCallActive) {
-      // Show video call request notification for professionals
       if (this.currentUserRole === 'professional') {
         this.isVideoCallRequested = true;
       }
